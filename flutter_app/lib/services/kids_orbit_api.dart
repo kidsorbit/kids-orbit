@@ -75,6 +75,30 @@ class KidsOrbitPairing {
       (await _storage.read(key: _deviceTokenKey))?.isNotEmpty == true;
 }
 
+
+class ParentPairingCode {
+  final String code;
+  final String? expiresAt;
+  const ParentPairingCode({required this.code, this.expiresAt});
+}
+
+class ParentDevice {
+  final String deviceId;
+  final String deviceLabel;
+  final String? pairedAt;
+  const ParentDevice({
+    required this.deviceId,
+    required this.deviceLabel,
+    this.pairedAt,
+  });
+
+  factory ParentDevice.fromJson(Map data) => ParentDevice(
+        deviceId: (data['deviceId'] ?? '').toString(),
+        deviceLabel: (data['deviceLabel'] ?? 'Child device').toString(),
+        pairedAt: data['pairedAt']?.toString(),
+      );
+}
+
 class KidsOrbitHealth {
   final bool gatewayOnline;
   final bool streamOnline;
@@ -125,6 +149,96 @@ class KidsOrbitApi {
           : 'One or more services could not be reached.',
     );
   }
+
+  static const _parentStorage = FlutterSecureStorage();
+  static const _parentSessionKey = 'kids_orbit_parent_session';
+
+  static Future<Map> _parentRequest(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+    bool authenticated = true,
+  }) async {
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final request = await client.openUrl(method, Uri.parse('$kidsOrbitApiBase$path'));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.contentType = ContentType.json;
+      if (authenticated) {
+        final token = await _parentStorage.read(key: _parentSessionKey);
+        if (token == null || token.isEmpty) {
+          throw const HttpException('Please sign in to your parent account.');
+        }
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      }
+      if (body != null) request.write(jsonEncode(body));
+      final response = await request.close().timeout(const Duration(seconds: 15));
+      final raw = await response.transform(utf8.decoder).join();
+      final decoded = raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
+      if (decoded is! Map) throw const HttpException('Unexpected server response.');
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final message = decoded['error']?.toString() ?? 'Request failed.';
+        throw HttpException(message);
+      }
+      return decoded;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static Future<void> parentSignIn({
+    required String email,
+    required String password,
+  }) async {
+    final result = await _parentRequest(
+      '/v1/parent/login',
+      method: 'POST',
+      authenticated: false,
+      body: {'email': email.trim(), 'password': password},
+    );
+    final token = result['sessionToken'];
+    if (token is! String || token.isEmpty) {
+      throw const HttpException('The server did not return a parent session.');
+    }
+    await _parentStorage.write(key: _parentSessionKey, value: token);
+  }
+
+  static Future<void> parentSignOut() =>
+      _parentStorage.delete(key: _parentSessionKey);
+
+  static Future<bool> hasParentSession() async =>
+      (await _parentStorage.read(key: _parentSessionKey))?.isNotEmpty == true;
+
+  static Future<ParentPairingCode> createParentPairingCode({
+    required String childLabel,
+  }) async {
+    final result = await _parentRequest(
+      '/v1/parent/pairing-codes',
+      method: 'POST',
+      body: {'childLabel': childLabel.trim(), 'ttlMinutes': 10},
+    );
+    final code = result['code'];
+    if (code is! String || code.length != 6) {
+      throw const HttpException('The server returned an invalid pairing code.');
+    }
+    return ParentPairingCode(
+      code: code,
+      expiresAt: result['expiresAt']?.toString(),
+    );
+  }
+
+  static Future<List<ParentDevice>> getParentDevices() async {
+    final result = await _parentRequest('/v1/parent/devices');
+    final items = result['devices'];
+    if (items is! List) return const [];
+    return items
+        .whereType<Map>()
+        .map(ParentDevice.fromJson)
+        .toList(growable: false);
+  }
+
+
 }
 
 class BackendStatusCard extends StatefulWidget {
