@@ -132,9 +132,9 @@ class _ParentSignInScreenState extends State<ParentSignInScreen> {
       const SizedBox(height: 8),
       const Text('Sign in to securely create child pairing codes and view devices linked to your family.', style: TextStyle(color: Colors.white60, height: 1.5)),
       const SizedBox(height: 24),
-      TextField(controller: email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'Email address')),
+      TextField(controller: email, onChanged: (_) => setState(() {}), keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'Email address')),
       const SizedBox(height: 14),
-      TextField(controller: password, obscureText: true, autofillHints: const [AutofillHints.password], decoration: const InputDecoration(labelText: 'Password')),
+      TextField(controller: password, onChanged: (_) => setState(() {}), obscureText: true, autofillHints: const [AutofillHints.password], decoration: const InputDecoration(labelText: 'Password')),
       if (error != null) ...[
         const SizedBox(height: 14),
         Text(error!, style: const TextStyle(color: Color(0xFFFF8B8B))),
