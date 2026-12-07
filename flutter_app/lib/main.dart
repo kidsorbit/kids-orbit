@@ -66,7 +66,7 @@ class RoleScreen extends StatelessWidget {
                       style: FilledButton.styleFrom(backgroundColor: blue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
                       icon: const Icon(Icons.dashboard_rounded),
                       label: const Text('Parent Dashboard', style: TextStyle(fontWeight: FontWeight.bold)),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentShell())),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentSignInScreen())),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -77,7 +77,7 @@ class RoleScreen extends StatelessWidget {
                       style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white24), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
                       icon: const Icon(Icons.phone_android_rounded),
                       label: const Text('Set up Child Device'),
-                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChildSetup())),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen())),
                     ),
                   ),
                   const SizedBox(height: 30),
@@ -88,6 +88,66 @@ class RoleScreen extends StatelessWidget {
           ),
         ),
       );
+}
+
+
+class ParentSignInScreen extends StatefulWidget {
+  const ParentSignInScreen({super.key});
+  @override
+  State<ParentSignInScreen> createState() => _ParentSignInScreenState();
+}
+
+class _ParentSignInScreenState extends State<ParentSignInScreen> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  bool loading = false;
+  String? error;
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> signIn() async {
+    setState(() { loading = true; error = null; });
+    try {
+      await KidsOrbitApi.parentSignIn(email: email.text, password: password.text);
+      if (!mounted) return;
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ParentShell()));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { loading = false; error = e.toString().replaceFirst('HttpException: ', ''); });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Parent sign in')),
+    body: ListView(padding: const EdgeInsets.all(24), children: [
+      const Icon(Icons.shield_moon_rounded, color: Color(0xFF8EAEFF), size: 62),
+      const SizedBox(height: 18),
+      const Text('Parent account', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      const Text('Sign in to securely create child pairing codes and view devices linked to your family.', style: TextStyle(color: Colors.white60, height: 1.5)),
+      const SizedBox(height: 24),
+      TextField(controller: email, keyboardType: TextInputType.emailAddress, autofillHints: const [AutofillHints.username], decoration: const InputDecoration(labelText: 'Email address')),
+      const SizedBox(height: 14),
+      TextField(controller: password, obscureText: true, autofillHints: const [AutofillHints.password], decoration: const InputDecoration(labelText: 'Password')),
+      if (error != null) ...[
+        const SizedBox(height: 14),
+        Text(error!, style: const TextStyle(color: Color(0xFFFF8B8B))),
+      ],
+      const SizedBox(height: 22),
+      FilledButton(
+        onPressed: loading || email.text.trim().isEmpty || password.text.isEmpty ? null : signIn,
+        child: loading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Sign in securely'),
+      ),
+      const SizedBox(height: 12),
+      const Text('Parent account setup will be enabled by the server administrator. The app never stores the server Admin Key.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4)),
+    ]),
+  );
 }
 
 class ParentShell extends StatefulWidget {
@@ -296,7 +356,7 @@ class DevicesPage extends StatelessWidget {
           Text('Your paired devices will appear here with their connection and permission status.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
         ])),
         const SizedBox(height: 16),
-        FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChildSetup())), icon: const Icon(Icons.add), label: const Text('Start child device setup')),
+        FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen())), icon: const Icon(Icons.add), label: const Text('Connect a child device')),
       ]);
 }
 
@@ -361,6 +421,73 @@ class PrivacyCard extends StatelessWidget {
           ])),
         ]),
       );
+}
+
+
+class ParentPairingScreen extends StatefulWidget {
+  const ParentPairingScreen({super.key});
+  @override
+  State<ParentPairingScreen> createState() => _ParentPairingScreenState();
+}
+
+class _ParentPairingScreenState extends State<ParentPairingScreen> {
+  final label = TextEditingController(text: 'Child phone');
+  ParentPairingCode? pairing;
+  bool loading = false;
+  String? error;
+
+  @override
+  void dispose() { label.dispose(); super.dispose(); }
+
+  Future<void> generate() async {
+    setState(() { loading = true; error = null; pairing = null; });
+    try {
+      final result = await KidsOrbitApi.createParentPairingCode(childLabel: label.text);
+      if (!mounted) return;
+      setState(() { pairing = result; loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { loading = false; error = e.toString().replaceFirst('HttpException: ', ''); });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Connect a child device')),
+    body: ListView(padding: const EdgeInsets.all(22), children: [
+      const Icon(Icons.qr_code_2_rounded, size: 66, color: Color(0xFF8EAEFF)),
+      const SizedBox(height: 16),
+      const Text('Create a pairing code', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 8),
+      const Text('Generate a one-time code, then enter it on the child phone. The code expires after 10 minutes and can only pair one device.', style: TextStyle(color: Colors.white60, height: 1.5)),
+      const SizedBox(height: 22),
+      TextField(controller: label, decoration: const InputDecoration(labelText: 'Child device name')),
+      const SizedBox(height: 16),
+      FilledButton.icon(
+        onPressed: loading ? null : generate,
+        icon: const Icon(Icons.vpn_key_rounded),
+        label: Text(loading ? 'Generating…' : 'Generate 10-minute code'),
+      ),
+      if (error != null) ...[
+        const SizedBox(height: 14),
+        Text(error!, style: const TextStyle(color: Color(0xFFFF8B8B))),
+      ],
+      if (pairing != null) ...[
+        const SizedBox(height: 24),
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: mint.withOpacity(.4))),
+          child: Column(children: [
+            const Text('ONE-TIME PAIRING CODE', style: TextStyle(color: Colors.white60, letterSpacing: 1.4, fontSize: 10)),
+            const SizedBox(height: 12),
+            SelectableText(pairing!.code, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: 9, color: mint)),
+            const SizedBox(height: 10),
+            const Text('Keep this code private. Share it only with the child device you are pairing.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 11)),
+          ]),
+        ),
+      ],
+    ]),
+  );
 }
 
 class ChildSetup extends StatefulWidget {
