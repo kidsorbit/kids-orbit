@@ -1,0 +1,159 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+const kidsOrbitApiBase = 'https://kidsorbitapp.duckdns.org';
+
+class KidsOrbitHealth {
+  final bool gatewayOnline;
+  final bool streamOnline;
+  final String? error;
+
+  const KidsOrbitHealth({
+    required this.gatewayOnline,
+    required this.streamOnline,
+    this.error,
+  });
+
+  bool get allOnline => gatewayOnline && streamOnline;
+}
+
+class KidsOrbitApi {
+  static Future<bool> _check(String path) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final request = await client.getUrl(Uri.parse('$kidsOrbitApiBase$path'));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final response = await request.close().timeout(const Duration(seconds: 10));
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != HttpStatus.ok) return false;
+      final decoded = jsonDecode(body);
+      return decoded is Map && decoded['ok'] == true;
+    } catch (_) {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static Future<KidsOrbitHealth> checkHealth() async {
+    final results = await Future.wait([
+      _check('/health'),
+      _check('/healthz'),
+    ]);
+    return KidsOrbitHealth(
+      gatewayOnline: results[0],
+      streamOnline: results[1],
+      error: results.every((value) => value)
+          ? null
+          : 'One or more services could not be reached.',
+    );
+  }
+}
+
+class BackendStatusCard extends StatefulWidget {
+  const BackendStatusCard({super.key});
+
+  @override
+  State<BackendStatusCard> createState() => _BackendStatusCardState();
+}
+
+class _BackendStatusCardState extends State<BackendStatusCard> {
+  KidsOrbitHealth? health;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    refresh();
+  }
+
+  Future<void> refresh() async {
+    if (mounted) setState(() => loading = true);
+    final result = await KidsOrbitApi.checkHealth();
+    if (!mounted) return;
+    setState(() {
+      health = result;
+      loading = false;
+    });
+  }
+
+  Widget _service(String name, bool? online) {
+    final color = online == null
+        ? Colors.white38
+        : online
+            ? const Color(0xFF36D6B0)
+            : const Color(0xFFFF8B8B);
+    final label = online == null ? 'CHECKING' : online ? 'ONLINE' : 'OFFLINE';
+    return Row(
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(name,
+              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        ),
+        Text(label,
+            style: TextStyle(
+                color: color,
+                fontSize: 9,
+                letterSpacing: 1,
+                fontWeight: FontWeight.bold)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = health;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF12243D),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withOpacity(.07)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.cloud_done_rounded,
+                  color: Color(0xFF8EAEFF), size: 20),
+              const SizedBox(width: 9),
+              const Expanded(
+                child: Text('Kids Orbit server',
+                    style:
+                        TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+              ),
+              IconButton(
+                tooltip: 'Refresh server status',
+                onPressed: loading ? null : refresh,
+                icon: const Icon(Icons.refresh_rounded, size: 19),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _service('Gateway API', current?.gatewayOnline),
+          const SizedBox(height: 10),
+          _service('Live Stream Relay', current?.streamOnline),
+          if (current != null && !current.allOnline) ...[
+            const SizedBox(height: 10),
+            const Text('Connection check failed. Please try again.',
+                style: TextStyle(color: Colors.white54, fontSize: 10)),
+          ],
+          const SizedBox(height: 8),
+          const Text('Secure HTTPS connection',
+              style: TextStyle(color: Colors.white38, fontSize: 10)),
+        ],
+      ),
+    );
+  }
+}
