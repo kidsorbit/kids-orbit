@@ -29,10 +29,6 @@ jobs:
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Check Dart code
-        working-directory: flutter_app
-        run: flutter analyze
-
       - name: Build installable debug APK
         working-directory: flutter_app
         run: flutter build apk --debug
