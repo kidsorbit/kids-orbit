@@ -123,7 +123,15 @@ store_methods = r'''
                 "SELECT device_id, device_label, child_label, paired_at "
                 "FROM devices ORDER BY paired_at DESC"
             ).fetchall()
-        return [dict(r) for r in rows]
+        return [
+            {
+                "deviceId": r["device_id"],
+                "deviceLabel": r["device_label"],
+                "childLabel": r["child_label"],
+                "pairedAt": r["paired_at"],
+            }
+            for r in rows
+        ]
 '''
 source = source.replace(
     '    def pair(self, code, device_id, device_label):',
