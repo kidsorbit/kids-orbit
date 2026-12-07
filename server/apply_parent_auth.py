@@ -32,6 +32,26 @@ missing = [x for x in required if x not in source]
 if missing:
     raise SystemExit("Gateway layout differs from expected version; no changes made.")
 
+# Fail closed: every source anchor used below must match exactly once.
+anchors = [
+    'import hashlib\n',
+    '    received_at INTEGER NOT NULL\n);\n"""',
+    '    token           TEXT\n);',
+    '    paired_at    INTEGER NOT NULL\n);',
+    '            self.conn.executescript(SCHEMA)\n            self.conn.commit()',
+    '    def create_code(self, child_label=None, code=None, ttl_minutes=None):',
+    '                " expires_at, consumed_by, token) VALUES (?,?,?,?,NULL,NULL)",\n                (code, child_label, now_ms(), expires),',
+    '                " child_label, paired_at) VALUES (?,?,?,?,?)",\n                (token, device_id, device_label, row["child_label"], now_ms()),',
+    '    def pair(self, code, device_id, device_label):',
+    '            if path == "/health":',
+    '            if path == "/v1/devices/pair":',
+    '    def admin_ok(self):',
+]
+for anchor in anchors:
+    count = source.count(anchor)
+    if count != 1:
+        raise SystemExit("Unexpected gateway source layout (anchor count %d); no changes made." % count)
+
 source = source.replace('import hashlib\n', 'import hashlib\nimport hmac\n', 1)
 source = source.replace(
     '    received_at INTEGER NOT NULL\n);\n"""',
