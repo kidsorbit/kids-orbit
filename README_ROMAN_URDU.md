@@ -12,8 +12,9 @@ Kids Orbit ek family-safety app ka Flutter prototype hai. Is project mein Parent
 - APK workflow manual-only hai; normal code commits APK build trigger nahi karte
 
 ## Abhi real service ke taur par kya kaam nahi karta
-- Parent/child sign-in and account recovery
-- Secure internet-based pairing, QR code, expiring pairing token
+- Parent account recovery and email verification
+- VPS par Parent authentication patch deploy aur real parent-account creation abhi baqi hai
+- QR-code pairing (abhi six-digit one-time code flow), pairing ownership isolation
 - Cloud backend, database, device registration and encrypted messaging
 - Live location, notifications, file transfer, remote ring
 - Screen sharing, camera or microphone streaming
@@ -23,13 +24,13 @@ Kids Orbit ek family-safety app ka Flutter prototype hai. Is project mein Parent
 Dashboard par dikhne wale features abhi UI placeholders hain. Inhein live ya connected samajhna durust nahi hoga.
 
 ## Agla development sequence
-1. Firebase project and secure authentication configuration
-2. Parent/child device registration with one-time QR/pairing code
-3. Firestore security rules and device ownership checks
-4. Android permission onboarding and consent records
-5. Location and notification sharing
+1. VPS par `server/apply_parent_auth.py` ko backup ke saath run karna aur Python syntax/service health verify karna
+2. `server/create_parent_account.py` se pehla Parent account banana (Admin Key hidden prompt se; app mein kabhi nahi)
+3. Parent login, session expiry, one-time code aur device-list API ko VPS par test karna
+4. Device ownership model, account recovery aur email verification
+5. Android permission onboarding and consent records
 6. User-approved screen sharing, camera/microphone sessions and visible stop controls
-7. File picker transfer, ring alert and activity log
+7. Location, notifications, file picker transfer, ring alert and activity log
 8. Android testing, release signing and Play Store preparation
 
 Firebase project credentials/configuration owner ke account se provide/configure karna zaroori hoga. Credentials ko public GitHub repository mein commit na karein.
@@ -49,3 +50,13 @@ GitHub Actions ka Android APK workflow sirf manual dispatch par chalta hai. Fina
 Child device par monitoring ki wazeh notice, required Android permissions aur user-controlled approvals honge. Camera, microphone aur screen capture ke liye Android ke system prompts/visible indicators ka ehtiram hoga. Covert monitoring, hidden camera/microphone access, ya Android permission bypass is project ka hissa nahi hain.
 
 Yeh abhi Play Store-ready ya fully working parental-control product nahi hai.
+
+## Parent authentication deployment (APK build nahi hoti)
+
+VPS patch files:
+- `server/apply_parent_auth.py` — current gateway source ka timestamped backup bana kar parent login/session/pairing endpoints add karta hai. Unexpected source layout par patch apply nahi karta.
+- `server/create_parent_account.py` — first Parent account create karta hai. Password aur Admin Key hidden input se liye jate hain; inhein chat ya GitHub par share na karein.
+
+Patch ko run karne se pehle VPS par `/opt/kidorbit-gateway/gateway.py` ka source layout verify karna zaroori hai. Patch apply hone ke baad syntax check aur service health check kiye baghair app login ko working na samjhein. Parent sessions 30 din mein expire hote hain; pairing codes maximum 10 minutes ke liye valid hain.
+
+Note: Current initial implementation single parent account per gateway instance assume karti hai. Multiple family accounts aur strict per-family device ownership abhi implement/test nahi hue.
