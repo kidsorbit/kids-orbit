@@ -187,6 +187,18 @@ class KidsOrbitApi {
     }
   }
 
+  static Future<void> parentRegister({
+    required String email,
+    required String password,
+  }) async {
+    await _parentRequest(
+      '/v1/parent/register',
+      method: 'POST',
+      authenticated: false,
+      body: {'email': email.trim(), 'password': password},
+    );
+  }
+
   static Future<void> parentSignIn({
     required String email,
     required String password,
