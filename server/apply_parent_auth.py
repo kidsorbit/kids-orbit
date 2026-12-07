@@ -56,6 +56,47 @@ source = source.replace(
     1
 )
 
+# Link pairing codes and paired devices to their owning parent account.
+source = source.replace(
+    "    token           TEXT\\n);",
+    "    token           TEXT,\\n    parent_id       INTEGER\\n);",
+    1
+)
+source = source.replace(
+    "    paired_at    INTEGER NOT NULL\\n);",
+    "    paired_at    INTEGER NOT NULL,\\n    parent_id    INTEGER\\n);",
+    1
+)
+source = source.replace(
+    "            self.conn.executescript(SCHEMA)\\n            self.conn.commit()",
+    "            self.conn.executescript(SCHEMA)\\n"
+    "            for table in (\\\"codes\\\", \\\"devices\\\"): \\n"
+    "                cols = {r[1] for r in self.conn.execute(f\\\"PRAGMA table_info({table})\\\")}\\n"
+    "                if \\\"parent_id\\\" not in cols:\\n"
+    "                    self.conn.execute(f\\\"ALTER TABLE {table} ADD COLUMN parent_id INTEGER\\\")\\n"
+    "            self.conn.commit()",
+    1
+)
+source = source.replace(
+    "    def create_code(self, child_label=None, code=None, ttl_minutes=None):",
+    "    def create_code(self, child_label=None, code=None, ttl_minutes=None, parent_id=None):",
+    1
+)
+source = source.replace(
+    "                \\\" expires_at, consumed_by, token) VALUES (?,?,?,?,NULL,NULL)\\\",\\n"
+    "                (code, child_label, now_ms(), expires),",
+    "                \\\" expires_at, consumed_by, token, parent_id) VALUES (?,?,?,?,NULL,NULL,?)\\\",\\n"
+    "                (code, child_label, now_ms(), expires, parent_id),",
+    1
+)
+source = source.replace(
+    "                \\\" child_label, paired_at) VALUES (?,?,?,?,?)\\\",\\n"
+    "                (token, device_id, device_label, row[\\\"child_label\\\"], now_ms()),",
+    "                \\\" child_label, paired_at, parent_id) VALUES (?,?,?,?,?,?)\\\",\\n"
+    "                (token, device_id, device_label, row[\\\"child_label\\\"], now_ms(), row[\\\"parent_id\\\"]),",
+    1
+)
+
 store_methods = r'''
     # KIDS_ORBIT_PARENT_AUTH_V1
     def create_parent(self, email, password):
@@ -120,11 +161,12 @@ store_methods = r'''
                 return None
             return row["parent_id"]
 
-    def parent_devices(self):
+    def parent_devices(self, parent_id):
         with self.lock:
             rows = self.conn.execute(
                 "SELECT device_id, device_label, child_label, paired_at "
-                "FROM devices ORDER BY paired_at DESC"
+                "FROM devices WHERE parent_id=? ORDER BY paired_at DESC",
+                (parent_id,),
             ).fetchall()
         return [
             {
@@ -146,7 +188,7 @@ get_routes = r'''
                 parent_id = self.authed_parent()
                 if parent_id is None:
                     return self.send_json(401, {"error": "parent_auth_required"})
-                return self.send_json(200, {"devices": STORE.parent_devices()})
+                return self.send_json(200, {"devices": STORE.parent_devices(parent_id)})
 '''
 source = source.replace(
     '            if path == "/health":',
@@ -173,7 +215,7 @@ post_routes = r'''
                     ttl = int(ttl)
                     if not 1 <= ttl <= 10:
                         raise ValueError()
-                    code = STORE.create_code(child_label=(label or "")[:80], ttl_minutes=ttl)
+                    code = STORE.create_code(child_label=(label or "")[:80], ttl_minutes=ttl, parent_id=parent_id)
                 except (ValueError, TypeError):
                     return self.send_json(400, {"error": "ttlMinutes must be between 1 and 10"})
                 return self.send_json(200, {"code": code, "expiresAt": now_ms() + ttl * 60000})
