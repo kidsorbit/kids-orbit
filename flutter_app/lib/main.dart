@@ -737,4 +737,3 @@ Widget _permission(IconData icon, String title, String description) => Container
         ])),
       ]),
     );
-}
