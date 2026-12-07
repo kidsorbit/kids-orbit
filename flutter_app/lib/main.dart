@@ -233,6 +233,7 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
             const SizedBox(height: 22),
             TextField(
               controller: email,
+              onChanged: (_) => setState(() {}),
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.newUsername],
               decoration: const InputDecoration(labelText: 'Email address'),
@@ -240,6 +241,7 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
             const SizedBox(height: 14),
             TextField(
               controller: password,
+              onChanged: (_) => setState(() {}),
               obscureText: true,
               autofillHints: const [AutofillHints.newPassword],
               decoration: const InputDecoration(
@@ -249,6 +251,7 @@ class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
             const SizedBox(height: 14),
             TextField(
               controller: confirmPassword,
+              onChanged: (_) => setState(() {}),
               obscureText: true,
               decoration: const InputDecoration(labelText: 'Confirm password'),
             ),
