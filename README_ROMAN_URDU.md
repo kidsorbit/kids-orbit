@@ -60,3 +60,20 @@ VPS patch files:
 Patch ko run karne se pehle VPS par `/opt/kidorbit-gateway/gateway.py` ka source layout verify karna zaroori hai. Patch apply hone ke baad syntax check aur service health check kiye baghair app login ko working na samjhein. Parent sessions 30 din mein expire hote hain; pairing codes maximum 10 minutes ke liye valid hain.
 
 Note: Current initial implementation single parent account per gateway instance assume karti hai. Multiple family accounts aur strict per-family device ownership abhi implement/test nahi hue.
+
+## Multi-parent registration upgrade (early testing)
+
+Nayi file `server/upgrade_multi_parent.py` single-parent limit ko remove karti hai aur public `POST /v1/parent/register` endpoint add karti hai. Registration attempts per IP 1 ghante mein 5 tak limited hain. Existing parent account aur uske device ownership records ko change nahi kiya jata.
+
+VPS par file copy/update karne ke baad pehle sirf dry-run:
+```bash
+python3 /opt/kidorbit-gateway/upgrade_multi_parent.py --dry-run
+```
+Dry-run successful ho to patch apply:
+```bash
+python3 /opt/kidorbit-gateway/upgrade_multi_parent.py
+python3 -m py_compile /opt/kidorbit-gateway/gateway.py
+```
+Phir service restart aur health check sirf syntax check successful hone ke baad karein.
+
+**Important:** Is early registration flow mein email verification, password reset/recovery, aur production-grade abuse protection abhi nahi hain. Isay public Play Store release ke liye ready na samjhein. Existing account `aliyasir571@gmail.com` ko preserve karna hai; us account ko delete ya recreate na karein. APK workflow manual-only hai aur final approval ke baghair build nahi karna.
