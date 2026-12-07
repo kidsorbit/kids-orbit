@@ -42,12 +42,14 @@ class KidsOrbitPairing {
       );
       request.headers.contentType = ContentType.json;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      request.write(jsonEncode({
+      final payload = jsonEncode({
         'pairingCode': code,
         'deviceId': deviceId,
         'deviceLabel':
             deviceLabel.trim().isEmpty ? 'Child device' : deviceLabel.trim(),
-      }));
+      });
+      request.contentLength = utf8.encode(payload).length;
+      request.write(payload);
       final response = await request.close().timeout(
             const Duration(seconds: 15),
           );
