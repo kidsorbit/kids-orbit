@@ -23,7 +23,7 @@ class KidsOrbitPairing {
     required String code,
     required String deviceLabel,
   }) async {
-    if (!RegExp(r'^\d{6}
+    if (code.length != 6 || code.codeUnits.any((unit) => unit < 48 || unit > 57)) {
   final bool gatewayOnline;
   final bool streamOnline;
   final String? error;
