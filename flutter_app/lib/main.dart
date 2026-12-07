@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'services/kids_orbit_api.dart';
 
 const navy = Color(0xFF081426);
 const panel = Color(0xFF12243D);
@@ -136,6 +137,8 @@ class HomePage extends StatelessWidget {
           const Text('Good evening 👋', style: TextStyle(color: Colors.white60, fontSize: 14)),
           const SizedBox(height: 4),
           const Text('Your family overview', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 16),
+          const BackendStatusCard(),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(18),
