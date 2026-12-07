@@ -58,22 +58,22 @@ source = source.replace(
 
 # Link pairing codes and paired devices to their owning parent account.
 source = source.replace(
-    "    token           TEXT\\n);",
-    "    token           TEXT,\\n    parent_id       INTEGER\\n);",
+    "    token           TEXT\n);",
+    "    token           TEXT,\n    parent_id       INTEGER\n);",
     1
 )
 source = source.replace(
-    "    paired_at    INTEGER NOT NULL\\n);",
-    "    paired_at    INTEGER NOT NULL,\\n    parent_id    INTEGER\\n);",
+    "    paired_at    INTEGER NOT NULL\n);",
+    "    paired_at    INTEGER NOT NULL,\n    parent_id    INTEGER\n);",
     1
 )
 source = source.replace(
-    "            self.conn.executescript(SCHEMA)\\n            self.conn.commit()",
-    "            self.conn.executescript(SCHEMA)\\n"
-    "            for table in (\\\"codes\\\", \\\"devices\\\"): \\n"
-    "                cols = {r[1] for r in self.conn.execute(f\\\"PRAGMA table_info({table})\\\")}\\n"
-    "                if \\\"parent_id\\\" not in cols:\\n"
-    "                    self.conn.execute(f\\\"ALTER TABLE {table} ADD COLUMN parent_id INTEGER\\\")\\n"
+    "            self.conn.executescript(SCHEMA)\n            self.conn.commit()",
+    "            self.conn.executescript(SCHEMA)\n"
+    "            for table in ('codes', 'devices'):\n"
+    "                cols = {r[1] for r in self.conn.execute(f'PRAGMA table_info({table})')}\n"
+    "                if 'parent_id' not in cols:\n"
+    "                    self.conn.execute(f'ALTER TABLE {table} ADD COLUMN parent_id INTEGER')\n"
     "            self.conn.commit()",
     1
 )
@@ -83,17 +83,17 @@ source = source.replace(
     1
 )
 source = source.replace(
-    "                \\\" expires_at, consumed_by, token) VALUES (?,?,?,?,NULL,NULL)\\\",\\n"
-    "                (code, child_label, now_ms(), expires),",
-    "                \\\" expires_at, consumed_by, token, parent_id) VALUES (?,?,?,?,NULL,NULL,?)\\\",\\n"
-    "                (code, child_label, now_ms(), expires, parent_id),",
+    '                " expires_at, consumed_by, token) VALUES (?,?,?,?,NULL,NULL)",\n'
+    '                (code, child_label, now_ms(), expires),',
+    '                " expires_at, consumed_by, token, parent_id) VALUES (?,?,?,?,NULL,NULL,?)",\n'
+    '                (code, child_label, now_ms(), expires, parent_id),',
     1
 )
 source = source.replace(
-    "                \\\" child_label, paired_at) VALUES (?,?,?,?,?)\\\",\\n"
-    "                (token, device_id, device_label, row[\\\"child_label\\\"], now_ms()),",
-    "                \\\" child_label, paired_at, parent_id) VALUES (?,?,?,?,?,?)\\\",\\n"
-    "                (token, device_id, device_label, row[\\\"child_label\\\"], now_ms(), row[\\\"parent_id\\\"]),",
+    '                " child_label, paired_at) VALUES (?,?,?,?,?)",\n'
+    '                (token, device_id, device_label, row["child_label"], now_ms()),',
+    '                " child_label, paired_at, parent_id) VALUES (?,?,?,?,?,?)",\n'
+    '                (token, device_id, device_label, row["child_label"], now_ms(), row["parent_id"]),',
     1
 )
 
