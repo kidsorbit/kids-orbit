@@ -145,9 +145,143 @@ class _ParentSignInScreenState extends State<ParentSignInScreen> {
         child: loading ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Sign in securely'),
       ),
       const SizedBox(height: 12),
-      const Text('Parent account setup will be enabled by the server administrator. The app never stores the server Admin Key.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4)),
+      TextButton(
+        onPressed: loading
+            ? null
+            : () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ParentRegisterScreen()),
+                ),
+        child: const Text('Create a parent account'),
+      ),
+      const Text('Registration is in early testing. Email verification and account recovery are not yet available.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4)),
     ]),
   );
+}
+
+
+class ParentRegisterScreen extends StatefulWidget {
+  const ParentRegisterScreen({super.key});
+
+  @override
+  State<ParentRegisterScreen> createState() => _ParentRegisterScreenState();
+}
+
+class _ParentRegisterScreenState extends State<ParentRegisterScreen> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final confirmPassword = TextEditingController();
+  bool loading = false;
+  String? error;
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    confirmPassword.dispose();
+    super.dispose();
+  }
+
+  Future<void> register() async {
+    if (password.text.length < 12) {
+      setState(() => error = 'Password must be at least 12 characters.');
+      return;
+    }
+    if (password.text != confirmPassword.text) {
+      setState(() => error = 'Passwords do not match.');
+      return;
+    }
+    setState(() {
+      loading = true;
+      error = null;
+    });
+    try {
+      await KidsOrbitApi.parentRegister(
+        email: email.text,
+        password: password.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Account created. Please sign in.')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        loading = false;
+        error = e.toString().replaceFirst('HttpException: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Create parent account')),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Icon(Icons.person_add_alt_1_rounded,
+                color: Color(0xFF8EAEFF), size: 58),
+            const SizedBox(height: 16),
+            const Text('Create your family account',
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 8),
+            const Text(
+              'Use an email address you control and create a strong password. Each account can only access devices paired to that family.',
+              style: TextStyle(color: Colors.white60, height: 1.5),
+            ),
+            const SizedBox(height: 22),
+            TextField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.newUsername],
+              decoration: const InputDecoration(labelText: 'Email address'),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: password,
+              obscureText: true,
+              autofillHints: const [AutofillHints.newPassword],
+              decoration: const InputDecoration(
+                labelText: 'Password (at least 12 characters)',
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: confirmPassword,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Confirm password'),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 14),
+              Text(error!,
+                  style: const TextStyle(color: Color(0xFFFF8B8B))),
+            ],
+            const SizedBox(height: 22),
+            FilledButton(
+              onPressed: loading ||
+                      email.text.trim().isEmpty ||
+                      password.text.isEmpty ||
+                      confirmPassword.text.isEmpty
+                  ? null
+                  : register,
+              child: loading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Create account'),
+            ),
+            const SizedBox(height: 14),
+            const Text(
+              'Early testing only: email verification and password recovery are not implemented. Do not use this registration flow as a public production service yet.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.4),
+            ),
+          ],
+        ),
+      );
 }
 
 class ParentShell extends StatefulWidget {
