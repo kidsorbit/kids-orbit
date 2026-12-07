@@ -268,6 +268,34 @@ source = source.replace(
     auth_method + '    def admin_ok(self):', 1
 )
 
+# Validate the transformed source before touching the live gateway.
+postconditions = [
+    "KIDS_ORBIT_PARENT_AUTH_V1",
+    "CREATE TABLE IF NOT EXISTS parent_users",
+    "CREATE TABLE IF NOT EXISTS parent_sessions",
+    "parent_id INTEGER",
+    "def parent_login(self, email, password):",
+    "def parent_for_token(self, token):",
+    "def parent_devices(self, parent_id):",
+    'if path == "/v1/parent/login":',
+    'if path == "/v1/parent/pairing-codes":',
+    'if path == "/v1/parent/devices":',
+    'code = STORE.create_code(child_label=(label or "")[:80], ttl_minutes=ttl, parent_id=parent_id)',
+    'row["parent_id"]',
+]
+missing_after = [x for x in postconditions if x not in source]
+if missing_after:
+    raise SystemExit("Patch validation failed (%d checks); live gateway unchanged." % len(missing_after))
+try:
+    compile(source, str(TARGET), "exec")
+except SyntaxError as exc:
+    raise SystemExit("Patched gateway syntax invalid; live gateway unchanged: %s" % exc)
+
+if "--dry-run" in sys.argv:
+    print("DRY RUN OK: source anchors, ownership links, routes and Python syntax validated.")
+    print("Live gateway unchanged; no backup or service restart performed.")
+    raise SystemExit(0)
+
 backup = TARGET.with_name("gateway.py.pre-parent-auth-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
 shutil.copy2(TARGET, backup)
 TARGET.write_text(source)
