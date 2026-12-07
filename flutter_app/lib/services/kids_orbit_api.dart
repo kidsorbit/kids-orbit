@@ -172,7 +172,11 @@ class KidsOrbitApi {
         }
         request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
       }
-      if (body != null) request.write(jsonEncode(body));
+      if (body != null) {
+        final payload = jsonEncode(body);
+        request.contentLength = utf8.encode(payload).length;
+        request.write(payload);
+      }
       final response = await request.close().timeout(const Duration(seconds: 15));
       final raw = await response.transform(utf8.decoder).join();
       final decoded = raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
