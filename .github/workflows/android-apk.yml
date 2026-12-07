@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - .github/workflows/android-apk.yml
+      - flutter_app/**
 
 permissions:
   contents: read
