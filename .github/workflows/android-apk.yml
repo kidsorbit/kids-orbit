@@ -1,4 +1,5 @@
 name: Build Kids Orbit Android APK
+# Rebuilds the debug test package when Flutter source changes.
 
 on:
   workflow_dispatch:
