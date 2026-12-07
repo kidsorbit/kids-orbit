@@ -108,10 +108,10 @@ source = source.replace(
 
 register_route = '''            if path == "/v1/parent/register":
                 body = self.read_json()
-                # Gateway is bound to localhost behind Caddy. Use the forwarded
-                # client IP supplied by the trusted local reverse proxy.
+                # Gateway is bound to localhost behind Caddy. Caddy appends the
+                # actual peer address to X-Forwarded-For, so use the last entry.
                 forwarded = self.headers.get("X-Forwarded-For", "")
-                client_ip = forwarded.split(",", 1)[0].strip() or self.client_address[0]
+                client_ip = forwarded.split(",")[-1].strip() or self.client_address[0]
                 if not STORE.allow_parent_signup(client_ip):
                     return self.send_json(429, {"error": "signup_rate_limited"})
                 try:
@@ -133,6 +133,7 @@ checks = [
     'if path == "/v1/parent/register":',
     'return self.send_json(429, {"error": "signup_rate_limited"})',
     'An account with this email already exists',
+    'forwarded.split(",")[-1].strip()',
 ]
 missing = [item for item in checks if item not in source]
 if missing:
