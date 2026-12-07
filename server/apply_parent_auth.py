@@ -35,23 +35,26 @@ if missing:
 source = source.replace('import hashlib\n', 'import hashlib\nimport hmac\n', 1)
 source = source.replace(
     '    received_at INTEGER NOT NULL\n);\n"""',
-    '''    received_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS parent_users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT NOT NULL UNIQUE,
-    salt TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    created_at INTEGER NOT NULL
-);
-CREATE TABLE IF NOT EXISTS parent_sessions (
-    token_hash TEXT PRIMARY KEY,
-    parent_id INTEGER NOT NULL,
-    created_at INTEGER NOT NULL,
-    expires_at INTEGER NOT NULL,
-    FOREIGN KEY(parent_id) REFERENCES parent_users(id)
-);
-"""', 1)
+    (
+        "    received_at INTEGER NOT NULL\n);\n"
+        "CREATE TABLE IF NOT EXISTS parent_users (\n"
+        "    id INTEGER PRIMARY KEY AUTOINCREMENT,\n"
+        "    email TEXT NOT NULL UNIQUE,\n"
+        "    salt TEXT NOT NULL,\n"
+        "    password_hash TEXT NOT NULL,\n"
+        "    created_at INTEGER NOT NULL\n"
+        ");\n"
+        "CREATE TABLE IF NOT EXISTS parent_sessions (\n"
+        "    token_hash TEXT PRIMARY KEY,\n"
+        "    parent_id INTEGER NOT NULL,\n"
+        "    created_at INTEGER NOT NULL,\n"
+        "    expires_at INTEGER NOT NULL,\n"
+        "    FOREIGN KEY(parent_id) REFERENCES parent_users(id)\n"
+        ");\n"
+        '"""'
+    ),
+    1
+)
 
 store_methods = r'''
     # KIDS_ORBIT_PARENT_AUTH_V1
