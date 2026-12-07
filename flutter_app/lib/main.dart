@@ -1,10 +1,421 @@
 import 'package:flutter/material.dart';
-void main()=>runApp(const KidsOrbitApp());
-const navy=Color(0xFF081426),panel=Color(0xFF12243D),blue=Color(0xFF4D7CFE),mint=Color(0xFF36D6B0);
-class KidsOrbitApp extends StatelessWidget{const KidsOrbitApp({super.key});@override Widget build(BuildContext context)=>MaterialApp(title:'Kids Orbit',debugShowCheckedModeBanner:false,theme:ThemeData(useMaterial3:true,brightness:Brightness.dark,scaffoldBackgroundColor:navy,colorScheme:ColorScheme.fromSeed(seedColor:blue,brightness:Brightness.dark)),home:const RoleScreen());}
-class RoleScreen extends StatelessWidget{const RoleScreen({super.key});@override Widget build(BuildContext context)=>Scaffold(body:Container(decoration:const BoxDecoration(gradient:LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF142D50),navy,Color(0xFF090F20)])),child:SafeArea(child:Padding(padding:const EdgeInsets.all(24),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[Container(width:94,height:94,decoration:BoxDecoration(color:blue.withOpacity(.16),borderRadius:BorderRadius.circular(30),border:Border.all(color:blue.withOpacity(.5))),child:const Icon(Icons.shield_moon_rounded,size:54,color:Color(0xFF80A4FF))),const SizedBox(height:22),const Text('KIDS ORBIT',style:TextStyle(fontSize:30,letterSpacing:4,fontWeight:FontWeight.w900)),const SizedBox(height:8),const Text('Your family. Connected. Protected.',style:TextStyle(color:Colors.white60)),const SizedBox(height:42),SizedBox(width:double.infinity,height:58,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:blue,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),icon:const Icon(Icons.dashboard_rounded),label:const Text('Parent Dashboard',style:TextStyle(fontWeight:FontWeight.bold)),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ParentDashboard())))),const SizedBox(height:14),SizedBox(width:double.infinity,height:58,child:OutlinedButton.icon(style:OutlinedButton.styleFrom(side:const BorderSide(color:Colors.white24),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18))),icon:const Icon(Icons.phone_android_rounded),label:const Text('Set up Child Device'),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ChildSetup()))),),const SizedBox(height:30),const Text('A transparent family safety experience',style:TextStyle(color:Colors.white38,fontSize:12))])))));
+
+const navy = Color(0xFF081426);
+const panel = Color(0xFF12243D);
+const blue = Color(0xFF4D7CFE);
+const mint = Color(0xFF36D6B0);
+
+void main() => runApp(const KidsOrbitApp());
+
+class KidsOrbitApp extends StatelessWidget {
+  const KidsOrbitApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+        title: 'Kids Orbit',
+        debugShowCheckedModeBanner: false,
+        theme: ThemeData(
+          useMaterial3: true,
+          brightness: Brightness.dark,
+          scaffoldBackgroundColor: navy,
+          colorScheme: ColorScheme.fromSeed(seedColor: blue, brightness: Brightness.dark),
+        ),
+        home: const RoleScreen(),
+      );
 }
-class ParentDashboard extends StatelessWidget{const ParentDashboard({super.key});@override Widget build(BuildContext context)=>Scaffold(body:SafeArea(child:ListView(padding:const EdgeInsets.fromLTRB(20,12,20,28),children:[Row(children:[Container(width:44,height:44,decoration:BoxDecoration(color:blue.withOpacity(.18),borderRadius:BorderRadius.circular(14)),child:const Icon(Icons.shield_moon_rounded,color:Color(0xFF8EAEFF),size:27)),const SizedBox(width:12),const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('KIDS ORBIT',style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:2,fontSize:16)),Text('Family control center',style:TextStyle(color:Colors.white54,fontSize:11))])),IconButton(onPressed:(){},icon:const Icon(Icons.notifications_none_rounded)),const CircleAvatar(backgroundColor:panel,child:Icon(Icons.person_outline_rounded))]),const SizedBox(height:26),const Text('Good evening 👋',style:TextStyle(color:Colors.white60,fontSize:14)),const SizedBox(height:4),const Text('Your family overview',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800)),const SizedBox(height:20),Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF244D91),Color(0xFF172B50),Color(0xFF13233B)]),border:Border.all(color:Colors.white.withOpacity(.10)),boxShadow:[BoxShadow(color:blue.withOpacity(.12),blurRadius:24,offset:const Offset(0,10))]),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[const Icon(Icons.phone_iphone_rounded),const SizedBox(width:10),const Expanded(child:Text('Child device',style:TextStyle(fontWeight:FontWeight.bold,fontSize:16))),Container(padding:const EdgeInsets.symmetric(horizontal:10,vertical:6),decoration:BoxDecoration(color:Colors.white.withOpacity(.12),borderRadius:BorderRadius.circular(30)),child:const Text('NOT PAIRED',style:TextStyle(fontSize:9,letterSpacing:1,fontWeight:FontWeight.bold,color:Color(0xFFFFD18A))))]),const SizedBox(height:14),const Text('Connect your child’s phone',style:TextStyle(fontSize:20,fontWeight:FontWeight.w800)),const SizedBox(height:5),const Text('Pair a device to see its available family safety information here.',style:TextStyle(color:Colors.white70,fontSize:12,height:1.4)),const SizedBox(height:16),SizedBox(width:double.infinity,height:46,child:FilledButton.icon(style:FilledButton.styleFrom(backgroundColor:Colors.white,foregroundColor:const Color(0xFF17315A),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ChildSetup())),icon:const Icon(Icons.add_link_rounded),label:const Text('Connect a device',style:TextStyle(fontWeight:FontWeight.bold))))])),const SizedBox(height:22),const Text('LIVE TOOLS',style:TextStyle(color:Colors.white54,fontWeight:FontWeight.bold,fontSize:11,letterSpacing:1.8)),const SizedBox(height:12),GridView.count(crossAxisCount:3,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),mainAxisSpacing:10,crossAxisSpacing:10,childAspectRatio:0.92,children:const[FeatureTile(icon:Icons.camera_alt_rounded,title:'Camera',subtitle:'Permission required',color:Color(0xFF65B5FF)),FeatureTile(icon:Icons.mic_rounded,title:'Microphone',subtitle:'Permission required',color:Color(0xFF65B5FF)),FeatureTile(icon:Icons.screen_share_rounded,title:'Screen Share',subtitle:'Session approval',color:Color(0xFF9B8CFF))]),const SizedBox(height:22),const Text('QUICK ACCESS',style:TextStyle(color:Colors.white54,fontWeight:FontWeight.bold,fontSize:11,letterSpacing:1.8)),const SizedBox(height:12),GridView.count(crossAxisCount:2,shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),mainAxisSpacing:12,crossAxisSpacing:12,childAspectRatio:1.35,children:const[FeatureTile(icon:Icons.location_on_rounded,title:'Location',subtitle:'Device not paired',color:Color(0xFF4D9CFF)),FeatureTile(icon:Icons.notifications_active_rounded,title:'Notifications',subtitle:'Not connected',color:Color(0xFFFFB45C)),FeatureTile(icon:Icons.screen_share_rounded,title:'Screen sharing',subtitle:'Session approval needed',color:Color(0xFF9B8CFF)),FeatureTile(icon:Icons.apps_rounded,title:'App activity',subtitle:'Not connected',color:mint),FeatureTile(icon:Icons.volume_up_rounded,title:'Ring device',subtitle:'Not connected',color:Color(0xFFFF7D91)),FeatureTile(icon:Icons.folder_rounded,title:'File sharing',subtitle:'Not connected',color:Color(0xFF66C8D8))]),const SizedBox(height:22),Container(padding:const EdgeInsets.all(16),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(18),border:Border.all(color:Colors.white.withOpacity(.06))),child:const Row(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(Icons.lock_outline_rounded,color:mint),SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Privacy & safety first',style:TextStyle(fontWeight:FontWeight.bold)),SizedBox(height:4),Text('Sensitive features use clear Android permissions and visible session approval on the child device.',style:TextStyle(color:Colors.white60,fontSize:11,height:1.4))]))])),const SizedBox(height:18),const Center(child:Text('KIDS ORBIT • FAMILY SAFETY',style:TextStyle(color:Colors.white30,fontSize:9,letterSpacing:1.5)))])),bottomNavigationBar:NavigationBar(backgroundColor:const Color(0xFF0D1B2E),indicatorColor:blue.withOpacity(.22),selectedIndex:0,destinations:const[NavigationDestination(icon:Icon(Icons.grid_view_rounded),label:'Home'),NavigationDestination(icon:Icon(Icons.devices_rounded),label:'Devices'),NavigationDestination(icon:Icon(Icons.insights_rounded),label:'Activity'),NavigationDestination(icon:Icon(Icons.settings_rounded),label:'Settings')]));
+
+class RoleScreen extends StatelessWidget {
+  const RoleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF142D50), navy, Color(0xFF090F20)],
+            ),
+          ),
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 94,
+                    height: 94,
+                    decoration: BoxDecoration(
+                      color: blue.withOpacity(.16),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: blue.withOpacity(.5)),
+                    ),
+                    child: const Icon(Icons.shield_moon_rounded, size: 54, color: Color(0xFF80A4FF)),
+                  ),
+                  const SizedBox(height: 22),
+                  const Text('KIDS ORBIT', style: TextStyle(fontSize: 30, letterSpacing: 4, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  const Text('Your family. Connected. Protected.', style: TextStyle(color: Colors.white60)),
+                  const SizedBox(height: 42),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 58,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: blue, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                      icon: const Icon(Icons.dashboard_rounded),
+                      label: const Text('Parent Dashboard', style: TextStyle(fontWeight: FontWeight.bold)),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentShell())),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 58,
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(side: const BorderSide(color: Colors.white24), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+                      icon: const Icon(Icons.phone_android_rounded),
+                      label: const Text('Set up Child Device'),
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChildSetup())),
+                    ),
+                  ),
+                  const SizedBox(height: 30),
+                  const Text('A transparent family safety experience', style: TextStyle(color: Colors.white38, fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }
-class FeatureTile extends StatelessWidget{final IconData icon;final String title,subtitle;final Color color;const FeatureTile({super.key,required this.icon,required this.title,required this.subtitle,required this.color});@override Widget build(BuildContext context)=>Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(19),border:Border.all(color:Colors.white.withOpacity(.06))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[Container(width:38,height:38,decoration:BoxDecoration(color:color.withOpacity(.14),borderRadius:BorderRadius.circular(12)),child:Icon(icon,color:color,size:21)),Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13)),const SizedBox(height:3),Text(subtitle,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Colors.white54,fontSize:9))])]));}
-class ChildSetup extends StatelessWidget{const ChildSetup({super.key});@override Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Child Device Setup')),body:Padding(padding:const EdgeInsets.all(24),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[const SizedBox(height:24),Container(height:110,decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(24)),child:const Icon(Icons.phonelink_setup_rounded,size:58,color:Color(0xFF8EAEFF))),const SizedBox(height:24),const Text('Set up this device',style:TextStyle(fontSize:25,fontWeight:FontWeight.w800)),const SizedBox(height:10),const Text('Child-device pairing is the next development step. Setup will clearly explain each permission and how family features work.',style:TextStyle(color:Colors.white60,height:1.5)),const SizedBox(height:20),const Text('Privacy note',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:6),const Text('Monitoring is not hidden and Android permissions are never bypassed. Screen, camera, microphone and location access must be transparent and authorized on this device.',style:TextStyle(color:Colors.white54,fontSize:12,height:1.5))])));}
+
+class ParentShell extends StatefulWidget {
+  const ParentShell({super.key});
+  @override
+  State<ParentShell> createState() => _ParentShellState();
+}
+
+class _ParentShellState extends State<ParentShell> {
+  int selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      const HomePage(),
+      const DevicesPage(),
+      const ActivityPage(),
+      const SettingsPage(),
+    ];
+    return Scaffold(
+      body: SafeArea(child: IndexedStack(index: selected, children: pages)),
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: const Color(0xFF0D1B2E),
+        indicatorColor: blue.withOpacity(.22),
+        selectedIndex: selected,
+        onDestinationSelected: (value) => setState(() => selected = value),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.grid_view_rounded), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.devices_rounded), label: 'Devices'),
+          NavigationDestination(icon: Icon(Icons.insights_rounded), label: 'Activity'),
+          NavigationDestination(icon: Icon(Icons.settings_rounded), label: 'Settings'),
+        ],
+      ),
+    );
+  }
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        children: [
+          const BrandHeader(),
+          const SizedBox(height: 26),
+          const Text('Good evening 👋', style: TextStyle(color: Colors.white60, fontSize: 14)),
+          const SizedBox(height: 4),
+          const Text('Your family overview', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF244D91), Color(0xFF172B50), Color(0xFF13233B)]),
+              border: Border.all(color: Colors.white.withOpacity(.10)),
+              boxShadow: [BoxShadow(color: blue.withOpacity(.12), blurRadius: 24, offset: const Offset(0, 10))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.phone_iphone_rounded),
+                const SizedBox(width: 10),
+                const Expanded(child: Text('Child device', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                _status('NOT PAIRED', const Color(0xFFFFD18A)),
+              ]),
+              const SizedBox(height: 14),
+              const Text('Connect your child’s phone', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              const Text('Pair a device to see its available family safety information here.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF17315A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChildSetup())),
+                  icon: const Icon(Icons.add_link_rounded),
+                  label: const Text('Connect a device', style: TextStyle(fontWeight: FontWeight.bold)),
+                ),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 22),
+          const SectionLabel('LIVE TOOLS'),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .92,
+            children: const [
+              FeatureTile(icon: Icons.camera_alt_rounded, title: 'Camera', subtitle: 'Permission required', color: Color(0xFF65B5FF), detail: 'Camera access can only begin after the child device grants Android camera permission and the session is clearly shown on that device.'),
+              FeatureTile(icon: Icons.mic_rounded, title: 'Microphone', subtitle: 'Permission required', color: Color(0xFF65B5FF), detail: 'Microphone access requires Android permission and a visible, active session on the child device.'),
+              FeatureTile(icon: Icons.screen_share_rounded, title: 'Screen Share', subtitle: 'Session approval', color: Color(0xFF9B8CFF), detail: 'Android screen sharing uses the system screen-capture consent prompt. The child can see and stop the session.'),
+            ],
+          ),
+          const SizedBox(height: 22),
+          const SectionLabel('QUICK ACCESS'),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
+            children: const [
+              FeatureTile(icon: Icons.location_on_rounded, title: 'Location', subtitle: 'Device not paired', color: Color(0xFF4D9CFF), detail: 'Location sharing will require location permission and clear disclosure on the child device.'),
+              FeatureTile(icon: Icons.notifications_active_rounded, title: 'Notifications', subtitle: 'Not connected', color: Color(0xFFFFB45C), detail: 'Notification sharing requires the child to enable Android notification access in system settings.'),
+              FeatureTile(icon: Icons.apps_rounded, title: 'App activity', subtitle: 'Not connected', color: mint, detail: 'App activity depends on Android usage-access permission and will be disclosed during setup.'),
+              FeatureTile(icon: Icons.volume_up_rounded, title: 'Ring device', subtitle: 'Not connected', color: Color(0xFFFF7D91), detail: 'A paired device can be asked to play an audible find-my-phone alert.'),
+              FeatureTile(icon: Icons.folder_rounded, title: 'File sharing', subtitle: 'Not connected', color: Color(0xFF66C8D8), detail: 'File transfer will use an explicit file picker and user-selected files.'),
+              FeatureTile(icon: Icons.shield_outlined, title: 'Safety rules', subtitle: 'Not configured', color: Color(0xFFB49BFF), detail: 'Family rules and schedules will be configured with clear notices on the child device.'),
+            ],
+          ),
+          const SizedBox(height: 22),
+          const PrivacyCard(),
+          const SizedBox(height: 18),
+          const Center(child: Text('KIDS ORBIT • FAMILY SAFETY', style: TextStyle(color: Colors.white30, fontSize: 9, letterSpacing: 1.5))),
+        ],
+      );
+}
+
+class BrandHeader extends StatelessWidget {
+  const BrandHeader({super.key});
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(width: 44, height: 44, decoration: BoxDecoration(color: blue.withOpacity(.18), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.shield_moon_rounded, color: Color(0xFF8EAEFF), size: 27)),
+        const SizedBox(width: 12),
+        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('KIDS ORBIT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 16)),
+          Text('Family control center', style: TextStyle(color: Colors.white54, fontSize: 11)),
+        ])),
+        IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityPage())), icon: const Icon(Icons.notifications_none_rounded)),
+        const CircleAvatar(backgroundColor: panel, child: Icon(Icons.person_outline_rounded)),
+      ]);
+}
+
+class SectionLabel extends StatelessWidget {
+  final String text;
+  const SectionLabel(this.text, {super.key});
+  @override
+  Widget build(BuildContext context) => Text(text, style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.8));
+}
+
+Widget _status(String text, Color color) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(color: Colors.white.withOpacity(.12), borderRadius: BorderRadius.circular(30)),
+      child: Text(text, style: TextStyle(fontSize: 9, letterSpacing: 1, fontWeight: FontWeight.bold, color: color)),
+    );
+
+class FeatureTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final String detail;
+  const FeatureTile({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.detail});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        borderRadius: BorderRadius.circular(19),
+        onTap: () => showModalBottomSheet(
+          context: context,
+          backgroundColor: panel,
+          showDragHandle: true,
+          builder: (_) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [Icon(icon, color: color, size: 28), const SizedBox(width: 12), Expanded(child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))), _status('NOT CONNECTED', Colors.orangeAccent)]),
+                const SizedBox(height: 16),
+                Text(detail, style: const TextStyle(color: Colors.white70, height: 1.5)),
+                const SizedBox(height: 14),
+                const Text('Status: feature interface only. Secure pairing and service integration are not connected yet.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4)),
+              ]),
+            ),
+          ),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(19), border: Border.all(color: Colors.white.withOpacity(.06))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Container(width: 38, height: 38, decoration: BoxDecoration(color: color.withOpacity(.14), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 21)),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              const SizedBox(height: 3),
+              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 9)),
+            ]),
+          ]),
+        ),
+      );
+}
+
+class DevicesPage extends StatelessWidget {
+  const DevicesPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+        const BrandHeader(),
+        const SizedBox(height: 28),
+        const Text('Devices', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        const Text('Manage phones connected to your family account.', style: TextStyle(color: Colors.white60)),
+        const SizedBox(height: 22),
+        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white10)), child: const Column(children: [
+          Icon(Icons.phonelink_off_rounded, size: 48, color: Colors.white38),
+          SizedBox(height: 12),
+          Text('No child device connected', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+          SizedBox(height: 6),
+          Text('Your paired devices will appear here with their connection and permission status.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
+        ])),
+        const SizedBox(height: 16),
+        FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChildSetup())), icon: const Icon(Icons.add), label: const Text('Start child device setup')),
+      ]);
+}
+
+class ActivityPage extends StatelessWidget {
+  const ActivityPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+        const BrandHeader(),
+        const SizedBox(height: 28),
+        const Text('Activity', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        const Text('Recent family safety events will appear here.', style: TextStyle(color: Colors.white60)),
+        const SizedBox(height: 22),
+        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)), child: const Column(children: [
+          Icon(Icons.history_rounded, size: 44, color: Colors.white38),
+          SizedBox(height: 10),
+          Text('No activity yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+          SizedBox(height: 6),
+          Text('After a device is paired, authorized events and permission changes will be listed here.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
+        ])),
+      ]);
+}
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+  @override
+  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
+        const BrandHeader(),
+        const SizedBox(height: 28),
+        const Text('Settings', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 18),
+        _setting(Icons.person_outline, 'Parent account', 'Account sign-in integration pending'),
+        _setting(Icons.lock_outline, 'Privacy & permissions', 'Review how device permissions are used'),
+        _setting(Icons.notifications_none, 'Alerts', 'Notification preferences integration pending'),
+        _setting(Icons.help_outline, 'Help & support', 'Kids Orbit setup and support'),
+        const SizedBox(height: 18),
+        const PrivacyCard(),
+        const SizedBox(height: 20),
+        const Center(child: Text('Version 0.1.0 • Preview build', style: TextStyle(color: Colors.white38, fontSize: 11))),
+      ]);
+}
+
+Widget _setting(IconData icon, String title, String subtitle) => Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16)),
+      child: ListTile(leading: Icon(icon, color: const Color(0xFF8EAEFF)), title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)), subtitle: Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 11)), trailing: const Icon(Icons.chevron_right_rounded)),
+    );
+
+class PrivacyCard extends StatelessWidget {
+  const PrivacyCard({super.key});
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: Colors.white.withOpacity(.06))),
+        child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.lock_outline_rounded, color: mint),
+          SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Privacy & safety first', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(height: 4),
+            Text('Sensitive features use clear Android permissions and visible session approval on the child device. No hidden monitoring or permission bypass.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+          ])),
+        ]),
+      );
+}
+
+class ChildSetup extends StatefulWidget {
+  const ChildSetup({super.key});
+  @override
+  State<ChildSetup> createState() => _ChildSetupState();
+}
+
+class _ChildSetupState extends State<ChildSetup> {
+  bool understood = false;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Child Device Setup')),
+        body: ListView(padding: const EdgeInsets.all(24), children: [
+          Container(height: 110, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(24)), child: const Icon(Icons.phonelink_setup_rounded, size: 58, color: Color(0xFF8EAEFF))),
+          const SizedBox(height: 24),
+          const Text('Set up this device', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          const Text('This phone will be linked to a parent account for family safety features. The person using this phone must be told what is shared and approve each sensitive permission.', style: TextStyle(color: Colors.white60, height: 1.5)),
+          const SizedBox(height: 22),
+          const SectionLabel('PERMISSIONS EXPLAINED'),
+          const SizedBox(height: 10),
+          _permission(Icons.location_on_outlined, 'Location', 'Share device location only after Android location permission is granted.'),
+          _permission(Icons.notifications_active_outlined, 'Notifications', 'Android will ask the user to enable notification access in system settings.'),
+          _permission(Icons.camera_alt_outlined, 'Camera & microphone', 'Access is limited to a clearly visible, user-approved session.'),
+          _permission(Icons.screen_share_outlined, 'Screen sharing', 'Android displays its own screen-capture approval prompt each session.'),
+          _permission(Icons.query_stats_outlined, 'App activity', 'Requires Android usage access and clear explanation before enabling.'),
+          const SizedBox(height: 14),
+          Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF203653), borderRadius: BorderRadius.circular(16)), child: const Text('Pairing server is not connected in this preview. A real one-time QR/code flow will be enabled after secure account and backend setup.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.45))),
+          const SizedBox(height: 16),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: understood,
+            onChanged: (value) => setState(() => understood = value ?? false),
+            title: const Text('I understand how this device will be monitored and shared.'),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+          const SizedBox(height: 8),
+          FilledButton(
+            onPressed: understood ? () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Setup acknowledgement saved on this screen only. Pairing is not active yet.'))) : null,
+            child: const Text('Continue'),
+          ),
+        ]),
+      );
+}
+
+Widget _permission(IconData icon, String title, String description) => Container(
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(15)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: const Color(0xFF8EAEFF)),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 3),
+          Text(description, style: const TextStyle(color: Colors.white54, fontSize: 11, height: 1.4)),
+        ])),
+      ]),
+    );
+}
