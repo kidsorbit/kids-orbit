@@ -3,14 +3,6 @@ name: Build Kids Orbit Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - feature/transparent-permission-setup
-      - feature/child-dashboard-permission-flow
-    paths:
-      - .github/workflows/android-apk.yml
-      - flutter_app/**
 
 permissions:
   contents: read
