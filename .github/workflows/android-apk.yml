@@ -63,14 +63,11 @@ jobs:
               <foreground android:drawable="@drawable/kids_orbit_shield"/>
           </adaptive-icon>"""
           (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
-          (res / "mipmap/ic_launcher.xml").write_text(
-              '<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/kids_orbit_shield" />'
-          )
 
           colors = res / "values/colors.xml"
-          color_text = colors.read_text() if colors.exists() else '<resources>\\n</resources>\\n'
+          color_text = colors.read_text() if colors.exists() else '<resources>' + chr(10) + '</resources>' + chr(10)
           if "kids_orbit_icon_background" not in color_text:
-              color_text = color_text.replace("</resources>", '    <color name="kids_orbit_icon_background">#041638</color>\\n</resources>')
+              color_text = color_text.replace("</resources>", '    <color name="kids_orbit_icon_background">#041638</color>' + chr(10) + '</resources>')
           colors.write_text(color_text)
 
           launch = """<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
@@ -81,7 +78,8 @@ jobs:
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           m = manifest.read_text()
-          m = re.sub(r'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"', m)
+          m = re.sub(r'android:icon="[^"]+"', 'android:icon="@drawable/kids_orbit_shield"', m, count=1)
+          m = re.sub(r'android:roundIcon="[^"]+"', 'android:roundIcon="@drawable/kids_orbit_shield"', m, count=1)
           manifest.write_text(m)
           PY
 
