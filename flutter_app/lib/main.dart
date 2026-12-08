@@ -1056,75 +1056,77 @@ class ChildHomePage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          title: const Text('Kids Orbit Kids'),
-          actions: [
-            IconButton(
-              tooltip: 'Review permissions',
-              icon: const Icon(Icons.verified_user_outlined),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PermissionSetupPage(
-                    onComplete: () => Navigator.pop(context),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          title: const Text('Kids Orbit'),
+          centerTitle: true,
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(22),
-          children: [
-            const SizedBox(height: 20),
-            const Icon(Icons.shield_moon_rounded,
-                color: Color(0xFF8EAEFF), size: 78),
-            const SizedBox(height: 18),
-            const Text(
-              'Device is connected',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Kids Orbit is active on this phone. The app remains visible and you can review permissions whenever you choose.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white60, height: 1.5),
-            ),
-            const SizedBox(height: 26),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: panel,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white12),
-              ),
-              child: const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Privacy and session controls',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  SizedBox(height: 8),
-                  Text(
-                    'Camera, microphone and screen sharing are not active in the background. Each future session must be started visibly and approved using Android controls.',
-                    style: TextStyle(color: Colors.white60, height: 1.45),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 132,
+                  height: 132,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const RadialGradient(
+                      colors: [Color(0xFF0C58D8), Color(0xFF03143C)],
+                    ),
+                    border: Border.all(color: const Color(0xFFFFD45A), width: 3),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x5530A7FF), blurRadius: 26, spreadRadius: 2),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            OutlinedButton.icon(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PermissionSetupPage(
-                    onComplete: () => Navigator.pop(context),
+                  child: const Icon(Icons.shield_rounded,
+                      color: Color(0xFFFFD45A), size: 76),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'You are protected with Kids Orbit',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Stay safe, be kind, and explore the digital world responsibly. Your family uses Kids Orbit to help keep this device safer.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, height: 1.6, fontSize: 14),
+                ),
+                const SizedBox(height: 22),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(17),
+                  decoration: BoxDecoration(
+                    color: panel,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0x66FFD45A)),
+                  ),
+                  child: const Column(
+                    children: [
+                      Icon(Icons.verified_user_rounded,
+                          color: Color(0xFFFFD45A), size: 30),
+                      SizedBox(height: 9),
+                      Text('Kids Orbit is ready',
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                      SizedBox(height: 6),
+                      Text(
+                        'This app stays visible on your phone. Camera, microphone and screen sharing are not running. Any future session must be clearly shown and approved on this device.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white60, height: 1.5, fontSize: 12),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-              icon: const Icon(Icons.fact_check_outlined),
-              label: const Text('Review permissions'),
+                const SizedBox(height: 18),
+                const Text(
+                  'If you need help, talk to your parent or guardian.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFFFD45A), fontSize: 12),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       );
 }
