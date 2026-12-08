@@ -38,6 +38,13 @@ jobs:
           path = Path("android/app/build.gradle.kts")
           source = path.read_text()
           marker = "    defaultConfig {"
+          features = """    buildFeatures {
+                  resValues = true
+              }
+
+          """
+          if "resValues = true" not in source:
+              source = source.replace("android {", "android {\n" + features, 1)
           flavors = '''    flavorDimensions += "edition"
               productFlavors {
                   create("parent") {
