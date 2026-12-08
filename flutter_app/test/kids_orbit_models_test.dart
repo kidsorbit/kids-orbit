@@ -80,6 +80,32 @@ void main() {
       expect(event.payload, isEmpty);
       expect(event.receivedAtMs, 0);
     });
+
+    test('parses privacy-minimal app usage summary entries', () {
+      final event = ParentActivityEvent.fromJson({
+        'type': 'APP_USAGE',
+        'ts': 1796745600000,
+        'payload': {
+          'periodHours': 24,
+          'appCount': 1,
+          'sharingMode': 'one_time_user_initiated',
+          'apps': [
+            {
+              'packageName': 'com.example.reader',
+              'foregroundMs': 3600000,
+              'lastUsedAt': 1796745500000,
+            },
+          ],
+        },
+        'receivedAt': 1796745601000,
+      });
+
+      expect(event.type, 'APP_USAGE');
+      expect(event.payload['periodHours'], 24);
+      final apps = event.payload['apps'] as List;
+      expect(apps.single['packageName'], 'com.example.reader');
+      expect(apps.single['foregroundMs'], 3600000);
+    });
   });
 
   group('KidsOrbitHealth', () {
