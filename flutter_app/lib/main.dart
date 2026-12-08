@@ -598,9 +598,34 @@ class FeatureTile extends StatelessWidget {
       );
 }
 
-class ChildProfilePage extends StatelessWidget {
+class ChildProfilePage extends StatefulWidget {
   final ParentDevice device;
   const ChildProfilePage({super.key, required this.device});
+
+  @override
+  State<ChildProfilePage> createState() => _ChildProfilePageState();
+}
+
+class _ChildProfilePageState extends State<ChildProfilePage> {
+  bool _sendingSync = false;
+  String? _commandMessage;
+
+  Future<void> _sendSync() async {
+    setState(() { _sendingSync = true; _commandMessage = null; });
+    try {
+      final id = await KidsOrbitApi.sendCommand(
+        deviceId: widget.device.deviceId,
+        kind: 'SYNC_NOW',
+      );
+      if (!mounted) return;
+      setState(() => _commandMessage = 'Sync command queued ($id). Keep Kids Orbit open on the child phone.');
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _commandMessage = error.toString().replaceFirst('HttpException: ', ''));
+    } finally {
+      if (mounted) setState(() => _sendingSync = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -615,7 +640,7 @@ class ChildProfilePage extends StatelessWidget {
               child: Icon(Icons.phone_android_rounded, color: mint, size: 42),
             ),
             const SizedBox(height: 16),
-            Text(device.deviceLabel,
+            Text(widget.device.deviceLabel,
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
@@ -631,10 +656,10 @@ class ChildProfilePage extends StatelessWidget {
                 children: [
                   const Text('Device information', style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  SelectableText('Device ID: ${device.deviceId}',
+                  SelectableText('Device ID: ${widget.device.deviceId}',
                       style: const TextStyle(color: Colors.white60, fontSize: 11)),
                   const SizedBox(height: 8),
-                  Text('Paired at: ${device.pairedAt ?? 'Not supplied by server'}',
+                  Text('Paired at: ${widget.device.pairedAt ?? 'Not supplied by server'}',
                       style: const TextStyle(color: Colors.white60, fontSize: 11)),
                 ],
               ),
@@ -643,9 +668,21 @@ class ChildProfilePage extends StatelessWidget {
             const Text('Available controls', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 10),
             const Text(
-              'The device is paired, but live camera, microphone, screen sharing, location and activity services are not yet connected to the gateway. This page will not show fake live status.',
+              'Only the foreground sync check is enabled. Camera, microphone, location, app activity and screen sharing remain unavailable until their visible, user-approved Android handlers are implemented.',
               style: TextStyle(color: Colors.white60, height: 1.5),
             ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _sendingSync ? null : _sendSync,
+              icon: _sendingSync
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.sync_rounded),
+              label: Text(_sendingSync ? 'Sending…' : 'Send sync request'),
+            ),
+            if (_commandMessage != null) ...[
+              const SizedBox(height: 8),
+              Text(_commandMessage!, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ],
             const SizedBox(height: 18),
             OutlinedButton.icon(
               onPressed: () => showDialog<void>(
@@ -670,7 +707,6 @@ class ChildProfilePage extends StatelessWidget {
         ),
       );
 }
-
 class DevicesPage extends StatefulWidget {
   const DevicesPage({super.key});
   @override
