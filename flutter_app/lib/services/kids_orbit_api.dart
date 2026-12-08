@@ -9,7 +9,7 @@ import 'package:uuid/uuid.dart';
 const kidsOrbitApiBase = 'https://kidsorbitapp.duckdns.org';
 
 int pendingPairingSeconds({required int expiresAtEpochMs, required int nowEpochMs}) =>
-    ((expiresAtEpochMs - nowEpochMs) / 1000).ceil().clamp(0, 600);
+    ((expiresAtEpochMs - nowEpochMs) / 1000).ceil().clamp(0, 600).toInt();
 
 class KidsOrbitPairingResult {
   final String deviceId;
