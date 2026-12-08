@@ -99,17 +99,17 @@ jobs:
 
           main_activity = next(Path("android/app/src/main").rglob("MainActivity.kt"))
           source = main_activity.read_text()
-          package = re.search(r"^package ([\\w.]+)", source, re.M).group(1)
+          package = re.search(r"^package ([\w.]+)", source, re.M).group(1)
           source = source.replace(
               "import io.flutter.embedding.android.FlutterActivity",
-              "import io.flutter.embedding.android.FlutterActivity\\n"
-              "import io.flutter.embedding.engine.FlutterEngine\\n"
-              "import io.flutter.plugin.common.MethodChannel\\n"
-              "import android.content.Intent\\n"
-              "import android.provider.Settings\\n"
+              "import io.flutter.embedding.android.FlutterActivity\n"
+              "import io.flutter.embedding.engine.FlutterEngine\n"
+              "import io.flutter.plugin.common.MethodChannel\n"
+              "import android.content.Intent\n"
+              "import android.provider.Settings\n"
           )
           source = re.sub(
-              r"class MainActivity\\s*:\\s*FlutterActivity\\(\\)",
+              r"class MainActivity\s*:\s*FlutterActivity\(\)",
               """class MainActivity : FlutterActivity() {
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
                   super.configureFlutterEngine(flutterEngine)
