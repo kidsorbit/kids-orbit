@@ -169,6 +169,28 @@ class KidsOrbitPairing {
     );
   }
 
+  /// Adds a minimal app-state event to the child's activity timeline.
+  /// Only the app visibility state is sent; no private content is collected.
+  static Future<void> reportAppState(String appState) async {
+    if (appState != 'foreground' && appState != 'background') {
+      throw ArgumentError.value(appState, 'appState', 'Unsupported app state.');
+    }
+    final deviceId = await _deviceId();
+    await _deviceRequest('/v1/devices/events',
+      method: 'POST',
+      body: {
+        'deviceId': deviceId,
+        'events': [
+          {
+            'type': 'DEVICE_STATUS',
+            'ts': DateTime.now().toUtc().millisecondsSinceEpoch,
+            'payload': {'appState': appState},
+          },
+        ],
+      },
+    );
+  }
+
   /// Long-polls the authenticated device command queue. This only receives
   /// commands; platform handlers must still enforce Android user approval.
   static Future<List<Map<String, dynamic>>> pollCommands({int waitSeconds = 15}) async {
