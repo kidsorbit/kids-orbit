@@ -17,6 +17,8 @@ class KidsOrbitPairing {
   static const _storage = FlutterSecureStorage();
   static const _deviceIdKey = 'kids_orbit_device_id';
   static const _deviceTokenKey = 'kids_orbit_device_token';
+  static const _pendingCodeKey = 'kids_orbit_pending_pairing_code';
+  static const _pendingExpiryKey = 'kids_orbit_pending_pairing_expiry';
 
   static Future<String> _deviceId() async {
     var deviceId = await _storage.read(key: _deviceIdKey);
@@ -78,7 +80,36 @@ class KidsOrbitPairing {
       throw const HttpException('The server did not return a device token.');
     }
     await _storage.write(key: _deviceTokenKey, value: token);
+    await clearPendingCode();
     return true;
+  }
+
+  static Future<void> savePendingCode(ChildPairingCode pairingCode) async {
+    final expiresAt = DateTime.now().toUtc().millisecondsSinceEpoch +
+        pairingCode.expiresInSeconds * 1000;
+    await _storage.write(key: _pendingCodeKey, value: pairingCode.code);
+    await _storage.write(key: _pendingExpiryKey, value: expiresAt.toString());
+  }
+
+  static Future<ChildPairingCode?> loadPendingCode() async {
+    final code = await _storage.read(key: _pendingCodeKey);
+    final expiryText = await _storage.read(key: _pendingExpiryKey);
+    final expiry = int.tryParse(expiryText ?? '');
+    if (code == null || code.isEmpty || expiry == null) {
+      await clearPendingCode();
+      return null;
+    }
+    final remaining = ((expiry - DateTime.now().toUtc().millisecondsSinceEpoch) / 1000).ceil();
+    if (remaining <= 0) {
+      await clearPendingCode();
+      return null;
+    }
+    return ChildPairingCode(code: code, expiresInSeconds: remaining);
+  }
+
+  static Future<void> clearPendingCode() async {
+    await _storage.delete(key: _pendingCodeKey);
+    await _storage.delete(key: _pendingExpiryKey);
   }
 
   static Future<bool> isPaired() async =>
