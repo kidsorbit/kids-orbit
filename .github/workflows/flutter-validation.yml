@@ -133,7 +133,7 @@ jobs:
               "import io.flutter.embedding.engine.FlutterEngine\n"
               "import io.flutter.plugin.common.MethodChannel\n"
               "import android.content.Intent\n"
-              "import android.provider.Settings\n"
+              "import android.provider.Settings\n"\n              "import android.app.AppOpsManager\n"\n              "import android.app.usage.UsageStatsManager\n"\n              "import android.os.Process\n"
           )
           if "import io.flutter.embedding.engine.FlutterEngine" not in source:
               source = source.replace(
@@ -159,6 +159,51 @@ jobs:
                               "openSettings" -> {
                                   startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                                   result.success(null)
+                              }
+                              else -> result.notImplemented()
+                          }
+                      }
+
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kids_orbit/usage_access")
+                      .setMethodCallHandler { call, result ->
+                          when (call.method) {
+                              "hasAccess" -> {
+                                  val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+                                  val mode = appOps.checkOpNoThrow(
+                                      AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName
+                                  )
+                                  result.success(mode == AppOpsManager.MODE_ALLOWED)
+                              }
+                              "openSettings" -> {
+                                  startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                                  result.success(null)
+                              }
+                              "getSummary" -> {
+                                  val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+                                  val mode = appOps.checkOpNoThrow(
+                                      AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName
+                                  )
+                                  if (mode != AppOpsManager.MODE_ALLOWED) {
+                                      result.error("usage_access_denied", "Enable Usage Access in Android settings first.", null)
+                                  } else {
+                                      val now = System.currentTimeMillis()
+                                      val start = now - 24L * 60L * 60L * 1000L
+                                      val manager = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+                                      val totals = manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now)
+                                          .orEmpty()
+                                          .filter { it.packageName != packageName && it.totalTimeInForeground > 0L }
+                                          .groupBy { it.packageName }
+                                          .map { (pkg, entries) ->
+                                              mapOf(
+                                                  "packageName" to pkg,
+                                                  "foregroundMs" to entries.sumOf { it.totalTimeInForeground },
+                                                  "lastUsedAt" to (entries.maxOfOrNull { it.lastTimeUsed } ?: 0L)
+                                              )
+                                          }
+                                          .sortedByDescending { (it["foregroundMs"] as Long) }
+                                          .take(20)
+                                      result.success(totals)
+                                  }
                               }
                               else -> result.notImplemented()
                           }
