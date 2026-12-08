@@ -1,0 +1,30 @@
+name: Validate Kids Orbit Flutter source
+
+on:
+  push:
+    branches:
+      - feature/transparent-permission-setup
+    paths:
+      - flutter_app/**
+      - .github/workflows/flutter-validation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+      - name: Analyze Dart source
+        working-directory: flutter_app
+        run: flutter analyze
