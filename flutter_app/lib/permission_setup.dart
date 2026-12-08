@@ -14,6 +14,14 @@ bool arePermissionsComplete(
 ) =>
     permissionGranted.every((granted) => granted) && notificationAccessGranted;
 
+/// Filters out permissions already granted by Android, so granted permissions
+/// are never included in another runtime permission request.
+List<T> permissionsNeedingRequest<T>(
+  Iterable<T> permissions,
+  bool Function(T permission) isGranted,
+) =>
+    permissions.where((permission) => !isGranted(permission)).toList(growable: false);
+
 class PermissionSetupPage extends StatefulWidget {
   final VoidCallback? onComplete;
   const PermissionSetupPage({super.key, this.onComplete});
@@ -110,9 +118,10 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
 
   Future<void> _requestAllRuntimePermissions() async {
     if (_requesting) return;
-    final pending = _items
-        .where((item) => item.status?.isGranted != true)
-        .toList(growable: false);
+    final pending = permissionsNeedingRequest<_PermissionItem>(
+      _items,
+      (item) => item.status?.isGranted == true,
+    );
     if (pending.isEmpty) return;
 
     setState(() {
