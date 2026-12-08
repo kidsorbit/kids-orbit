@@ -762,6 +762,17 @@ class _ChildSetupState extends State<ChildSetup> {
   Timer? _pollTimer;
 
   @override
+  void initState() {
+    super.initState();
+    _restoreExistingPairing();
+  }
+
+  Future<void> _restoreExistingPairing() async {
+    final savedPairing = await KidsOrbitPairing.isPaired();
+    if (mounted && savedPairing) setState(() => paired = true);
+  }
+
+  @override
   void dispose() {
     _pollTimer?.cancel();
     labelController.dispose();
