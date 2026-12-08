@@ -918,7 +918,7 @@ class _ActivityPageState extends State<ActivityPage> {
                   value: _devices.any((d) => d.deviceId == _selectedDeviceId) ? _selectedDeviceId : _devices.first.deviceId,
                   dropdownColor: panel,
                   items: _devices.map((d) => DropdownMenuItem(value: d.deviceId, child: Text(d.deviceLabel))).toList(),
-                  onChanged: _loading ? null : _selectDevice,
+                  onChanged: _loading || _loadingMore ? null : _selectDevice,
                 ),
               ),
             ),
