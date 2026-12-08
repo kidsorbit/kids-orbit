@@ -132,7 +132,7 @@ jobs:
           imports = (
               "import io.flutter.embedding.engine.FlutterEngine\n"
               "import io.flutter.plugin.common.MethodChannel\n"
-              "import android.content.Intent\n"
+              "import android.content.Intent\n"\n              "import android.content.Context\n"
               "import android.provider.Settings\n"\n              "import android.app.AppOpsManager\n"\n              "import android.app.usage.UsageStatsManager\n"\n              "import android.os.Process\n"
           )
           if "import io.flutter.embedding.engine.FlutterEngine" not in source:
