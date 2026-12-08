@@ -374,14 +374,10 @@ class KidsOrbitApi {
     required String kind,
     Map<String, dynamic>? args,
   }) async {
-    const allowedKinds = {
-      'RING', 'LOCATE_NOW', 'SYNC_NOW',
-      'START_SCREEN_SHARE', 'STOP_SCREEN_SHARE',
-      'START_CAMERA', 'SWITCH_CAMERA', 'STOP_CAMERA',
-      'START_AUDIO', 'STOP_AUDIO',
-    };
-    if (deviceId.trim().isEmpty || !allowedKinds.contains(kind)) {
-      throw const HttpException('Invalid device or unsupported command.');
+    // The gateway owns the canonical COMMAND_KINDS allowlist. Keep the
+    // client permissive here so its list cannot drift from server policy.
+    if (deviceId.trim().isEmpty || kind.trim().isEmpty) {
+      throw const HttpException('A device and command kind are required.');
     }
     final result = await _parentRequest(
       '/v1/parent/commands',
