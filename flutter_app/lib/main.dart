@@ -782,6 +782,8 @@ class _ActivityPageState extends State<ActivityPage> {
   String? _selectedDeviceId;
   Map<String, dynamic>? _heartbeat;
   bool _loading = true;
+  bool _loadingMore = false;
+  bool _hasMore = false;
   String? _error;
 
   @override
@@ -804,6 +806,7 @@ class _ActivityPageState extends State<ActivityPage> {
           _events = const [];
           _heartbeat = null;
           _selectedDeviceId = null;
+          _hasMore = false;
           _loading = false;
         });
         return;
@@ -815,12 +818,49 @@ class _ActivityPageState extends State<ActivityPage> {
         _selectedDeviceId = selected;
         _events = activity['events'] as List<ParentActivityEvent>;
         _heartbeat = activity['heartbeat'] as Map<String, dynamic>?;
+        _hasMore = _events.length >= 50;
         _loading = false;
+        _loadingMore = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
+        _error = e.toString().replaceFirst('HttpException: ', '');
+      });
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final deviceId = _selectedDeviceId;
+    if (_loading || _loadingMore || !_hasMore || deviceId == null || _events.isEmpty) return;
+    final beforeTs = _events.last.timestampMs;
+    if (beforeTs <= 0) {
+      setState(() => _hasMore = false);
+      return;
+    }
+    setState(() => _loadingMore = true);
+    try {
+      final page = await KidsOrbitApi.getParentActivity(
+        deviceId: deviceId,
+        limit: 50,
+        beforeTs: beforeTs,
+      );
+      if (!mounted || deviceId != _selectedDeviceId) return;
+      final older = page['events'] as List<ParentActivityEvent>;
+      setState(() {
+        final existing = _events.map((e) => '${e.type}:${e.timestampMs}:${e.receivedAtMs}').toSet();
+        _events = [
+          ..._events,
+          ...older.where((e) => !existing.contains('${e.type}:${e.timestampMs}:${e.receivedAtMs}')),
+        ];
+        _hasMore = older.length >= 50;
+        _loadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingMore = false;
         _error = e.toString().replaceFirst('HttpException: ', '');
       });
     }
@@ -861,7 +901,7 @@ class _ActivityPageState extends State<ActivityPage> {
             const Expanded(child: Text('Activity', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
             IconButton(
               tooltip: 'Refresh activity',
-              onPressed: _loading ? null : _load,
+              onPressed: _loading || _loadingMore ? null : _load,
               icon: const Icon(Icons.refresh_rounded),
             ),
           ]),
@@ -957,10 +997,23 @@ class _ActivityPageState extends State<ActivityPage> {
                   isThreeLine: true,
                 ),
               )),
-            if (_events.length >= 50)
+            if (_hasMore || _loadingMore)
+              Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 18),
+                child: Center(
+                  child: OutlinedButton.icon(
+                    onPressed: _loadingMore ? null : _loadMore,
+                    icon: _loadingMore
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.history_rounded),
+                    label: Text(_loadingMore ? 'Loading older activity…' : 'Load older activity'),
+                  ),
+                ),
+              ),
+            if (!_hasMore && _events.isNotEmpty)
               const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text('Showing the latest 50 events.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11)),
+                padding: EdgeInsets.only(top: 8, bottom: 18),
+                child: Text('You are viewing all available activity events.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11)),
               ),
           ],
         ],
