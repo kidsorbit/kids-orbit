@@ -1,0 +1,277 @@
+import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+const _pageBackground = Color(0xFF081426);
+const _panelBackground = Color(0xFF12243D);
+const _accent = Color(0xFF4D7CFE);
+const _success = Color(0xFF36D6B0);
+
+class PermissionSetupPage extends StatefulWidget {
+  const PermissionSetupPage({super.key});
+
+  @override
+  State<PermissionSetupPage> createState() => _PermissionSetupPageState();
+}
+
+class _PermissionSetupPageState extends State<PermissionSetupPage>
+    with WidgetsBindingObserver {
+  final List<_PermissionItem> _items = [
+    _PermissionItem(
+      title: 'Location',
+      description: 'Allow location while using Kids Orbit. Background location is a separate Android permission and is not requested here.',
+      permission: Permission.locationWhenInUse,
+      icon: Icons.location_on_outlined,
+    ),
+    _PermissionItem(
+      title: 'Camera',
+      description: 'Allow camera access for a clearly shown, user-approved camera session.',
+      permission: Permission.camera,
+      icon: Icons.camera_alt_outlined,
+    ),
+    _PermissionItem(
+      title: 'Microphone',
+      description: 'Allow microphone access for a clearly shown, user-approved audio session.',
+      permission: Permission.microphone,
+      icon: Icons.mic_none_rounded,
+    ),
+    _PermissionItem(
+      title: 'Kids Orbit notifications',
+      description: 'Allow notifications sent by Kids Orbit. This does not grant access to SMS or WhatsApp notifications.',
+      permission: Permission.notification,
+      icon: Icons.notifications_active_outlined,
+    ),
+  ];
+
+  bool _loading = true;
+  bool _requesting = false;
+  bool _complete = false;
+  String? _message;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refreshStatuses();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshStatuses();
+  }
+
+  Future<void> _refreshStatuses() async {
+    final statuses = await Future.wait(_items.map((item) => item.permission.status));
+    if (!mounted) return;
+    setState(() {
+      for (var i = 0; i < _items.length; i++) {
+        _items[i].status = statuses[i];
+      }
+      _loading = false;
+      _complete = _items.every((item) => item.status?.isGranted == true);
+    });
+  }
+
+  int get _nextPendingIndex =>
+      _items.indexWhere((item) => item.status?.isGranted != true);
+
+  Future<void> _request(_PermissionItem item) async {
+    if (_requesting) return;
+    setState(() {
+      _requesting = true;
+      _message = null;
+    });
+    try {
+      final result = await item.permission.request();
+      if (!mounted) return;
+      setState(() {
+        item.status = result;
+        _complete = _items.every((entry) => entry.status?.isGranted == true);
+        if (result.isPermanentlyDenied || result.isRestricted) {
+          _message = '${item.title}: Android is blocking the request. Open app settings if you want to change it.';
+        } else if (!result.isGranted) {
+          _message = '${item.title} was not allowed. You can try again; it will stay marked as not granted.';
+        }
+      });
+    } catch (error) {
+      if (mounted) setState(() => _message = 'Could not request permission: $error');
+    } finally {
+      if (mounted) setState(() => _requesting = false);
+    }
+  }
+
+  Future<void> _openSettings() async {
+    await openAppSettings();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: _pageBackground,
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: _pageBackground,
+      appBar: AppBar(
+        title: const Text('Kids Orbit permission setup'),
+        automaticallyImplyLeading: false,
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+        children: [
+          const Icon(Icons.verified_user_outlined, size: 54, color: Color(0xFF8EAEFF)),
+          const SizedBox(height: 14),
+          const Text(
+            'Review device permissions',
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Allow each permission separately. Android controls the actual permission prompt. A granted permission normally stays granted until it is revoked or reset in system settings.',
+            style: TextStyle(color: Colors.white60, height: 1.5),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 22),
+          for (var i = 0; i < _items.length; i++) _permissionCard(_items[i], i),
+          if (_message != null) ...[
+            const SizedBox(height: 10),
+            Text(_message!, style: const TextStyle(color: Color(0xFFFFC078), height: 1.4)),
+            if (_items.any((item) => item.status?.isPermanentlyDenied == true || item.status?.isRestricted == true))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: _openSettings,
+                  icon: const Icon(Icons.settings_outlined),
+                  label: const Text('Open Android app settings'),
+                ),
+              ),
+          ],
+          const SizedBox(height: 18),
+          if (_complete)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _success.withOpacity(.12),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: _success.withOpacity(.5)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.check_circle_rounded, color: _success, size: 38),
+                  SizedBox(height: 8),
+                  Text('Permission setup complete', style: TextStyle(color: _success, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 5),
+                  Text(
+                    'Kids Orbit will remain visible. Camera, microphone and screen sharing sessions must be clearly indicated and follow Android controls.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white70, height: 1.4, fontSize: 12),
+                  ),
+                ],
+              ),
+            )
+          else
+            FilledButton.icon(
+              onPressed: _requesting || _nextPendingIndex < 0
+                  ? null
+                  : () => _request(_items[_nextPendingIndex]),
+              icon: _requesting
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.verified_user_outlined),
+              label: Text(_requesting
+                  ? 'Waiting for Android…'
+                  : 'Allow next: ${_items[_nextPendingIndex].title}'),
+            ),
+          if (_complete) ...[
+            const SizedBox(height: 14),
+            OutlinedButton.icon(
+              onPressed: _refreshStatuses,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Recheck permissions'),
+            ),
+          ],
+          const SizedBox(height: 14),
+          const Text(
+            'Separate Android access is still required to read notification previews from other apps. That special access is not the same as allowing Kids Orbit to send notifications and will be handled as a separate, clearly explained setup step.',
+            style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.45),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: _openSettings,
+            child: const Text('Manage Kids Orbit permissions in Android settings'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _permissionCard(_PermissionItem item, int index) {
+    final granted = item.status?.isGranted == true;
+    final isNext = _nextPendingIndex == index;
+    final statusText = granted
+        ? 'ALLOWED'
+        : item.status?.isPermanentlyDenied == true
+            ? 'BLOCKED IN SETTINGS'
+            : item.status?.isRestricted == true
+                ? 'RESTRICTED'
+                : 'NOT ALLOWED';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _panelBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: granted ? _success.withOpacity(.65) : Colors.white12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(item.icon, color: granted ? _success : const Color(0xFF8EAEFF), size: 26),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              Text(item.description, style: const TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+              const SizedBox(height: 8),
+              Text(statusText, style: TextStyle(
+                color: granted ? _success : Colors.orangeAccent,
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                letterSpacing: .8,
+              )),
+            ]),
+          ),
+          if (granted)
+            const Icon(Icons.check_circle_rounded, color: _success)
+          else if (isNext && !_requesting)
+            const Icon(Icons.arrow_forward_rounded, color: Colors.white70),
+        ],
+      ),
+    );
+  }
+}
+
+class _PermissionItem {
+  final String title;
+  final String description;
+  final Permission permission;
+  final IconData icon;
+  PermissionStatus? status;
+
+  _PermissionItem({
+    required this.title,
+    required this.description,
+    required this.permission,
+    required this.icon,
+  });
+}
