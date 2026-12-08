@@ -3,7 +3,6 @@ import 'package:permission_handler/permission_handler.dart';
 
 const _pageBackground = Color(0xFF081426);
 const _panelBackground = Color(0xFF12243D);
-const _accent = Color(0xFF4D7CFE);
 const _success = Color(0xFF36D6B0);
 
 class PermissionSetupPage extends StatefulWidget {
