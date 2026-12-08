@@ -364,7 +364,7 @@ class HomePage extends StatelessWidget {
                 height: 46,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF17315A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChildSetup())),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen())),
                   icon: const Icon(Icons.add_link_rounded),
                   label: const Text('Connect a device', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
