@@ -9,6 +9,22 @@ void main() {
       expect(arePermissionsComplete([true, false, true], true), isFalse);
       expect(arePermissionsComplete([true, true, true], false), isFalse);
     });
+
+    test('never requests permissions that Android already granted', () {
+      final requested = permissionsNeedingRequest<String>(
+        ['camera', 'microphone', 'location'],
+        (permission) => permission != 'location',
+      );
+      expect(requested, ['camera', 'microphone']);
+    });
+
+    test('requests nothing when every permission is already granted', () {
+      final requested = permissionsNeedingRequest<int>(
+        [1, 2, 3],
+        (_) => true,
+      );
+      expect(requested, isEmpty);
+    });
   });
 
   group('Pending pairing expiry', () {
