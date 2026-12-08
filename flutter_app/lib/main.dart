@@ -1399,15 +1399,55 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _worker = ChildCommandWorker(onStatus: (value) {
-      if (mounted) setState(() => _commandStatus = value);
-    });
+    _worker = ChildCommandWorker(
+      onStatus: (value) {
+        if (mounted) setState(() => _commandStatus = value);
+      },
+      onSessionRequest: _confirmRemoteSessionRequest,
+    );
     _worker.start();
     _refreshNotificationPreference();
     _notificationFlushTimer = Timer.periodic(
       const Duration(seconds: 20),
       (_) => _flushNotificationMetadata(),
     );
+  }
+
+  Future<bool> _confirmRemoteSessionRequest(String kind) async {
+    if (!mounted) return false;
+    final title = switch (kind) {
+      'START_CAMERA' => 'Parent requests camera access',
+      'SWITCH_CAMERA' => 'Parent requests camera switch',
+      'START_AUDIO' => 'Parent requests microphone access',
+      'START_SCREEN_SHARE' => 'Parent requests screen sharing',
+      _ => 'Parent requests a device session',
+    };
+    final purpose = switch (kind) {
+      'START_CAMERA' => 'Camera access would let you share a live camera session.',
+      'SWITCH_CAMERA' => 'This would switch the camera used in an active session.',
+      'START_AUDIO' => 'Microphone access would let you share live audio.',
+      'START_SCREEN_SHARE' => 'Screen sharing would show your screen after a separate Android system approval.',
+      _ => 'A device session was requested.',
+    };
+    final approved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text('$purpose\\n\\nYou can decline. Nothing starts unless you choose Allow. Camera, microphone and screen sharing are not currently implemented, so even if you allow this request, no capture will start.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Decline'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Allow request'),
+          ),
+        ],
+      ),
+    );
+    return approved == true;
   }
 
   Future<void> _refreshNotificationPreference() async {
