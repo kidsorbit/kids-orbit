@@ -610,15 +610,15 @@ class _ChildProfilePageState extends State<ChildProfilePage> {
   bool _sendingSync = false;
   String? _commandMessage;
 
-  Future<void> _sendSync() async {
+  Future<void> _sendRing() async {
     setState(() { _sendingSync = true; _commandMessage = null; });
     try {
       final id = await KidsOrbitApi.sendCommand(
         deviceId: widget.device.deviceId,
-        kind: 'SYNC_NOW',
+        kind: 'RING',
       );
       if (!mounted) return;
-      setState(() => _commandMessage = 'Sync command queued ($id). Keep Kids Orbit open on the child phone.');
+      setState(() => _commandMessage = 'Ring request queued ($id). Kids Orbit must be open on the child phone.');
     } catch (error) {
       if (!mounted) return;
       setState(() => _commandMessage = error.toString().replaceFirst('HttpException: ', ''));
@@ -668,16 +668,16 @@ class _ChildProfilePageState extends State<ChildProfilePage> {
             const Text('Available controls', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 10),
             const Text(
-              'Only the foreground sync check is enabled. Camera, microphone, location, app activity and screen sharing remain unavailable until their visible, user-approved Android handlers are implemented.',
+              'Ring plays one system alert when Kids Orbit is open on the child phone. Camera, microphone, location, app activity and screen sharing remain unavailable until their visible, user-approved Android handlers are implemented.',
               style: TextStyle(color: Colors.white60, height: 1.5),
             ),
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: _sendingSync ? null : _sendSync,
+              onPressed: _sendingSync ? null : _sendRing,
               icon: _sendingSync
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.sync_rounded),
-              label: Text(_sendingSync ? 'Sending…' : 'Send sync request'),
+              label: Text(_sendingSync ? 'Sending…' : 'Ring child phone'),
             ),
             if (_commandMessage != null) ...[
               const SizedBox(height: 8),
