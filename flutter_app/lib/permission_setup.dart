@@ -102,7 +102,8 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       if (!mounted) return;
       setState(() {
         item.status = result;
-        _complete = _items.every((entry) => entry.status?.isGranted == true);
+        _complete = _items.every((entry) => entry.status?.isGranted == true) &&
+            _notificationAccessGranted;
         if (result.isPermanentlyDenied || result.isRestricted) {
           _message = '${item.title}: Android is blocking the request. Open app settings if you want to change it.';
         } else if (!result.isGranted) {
@@ -154,11 +155,11 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           children: [
             const Icon(Icons.check_circle_rounded, color: _success, size: 64),
             const SizedBox(height: 16),
-            const Text('Kids Orbit setup complete', textAlign: TextAlign.center,
+            const Text('Permissions enabled', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             const Text(
-              'The permissions shown below are granted. Kids Orbit remains visible on this device. Live notification previews from other apps, location updates and camera/microphone sessions still need their separate service integrations and testing.',
+              'The permissions listed below are enabled. Kids Orbit remains visible on this device. This confirms Android access only; it does not mean live location, notification forwarding or camera/microphone streaming is active.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.white60, height: 1.5),
             ),
