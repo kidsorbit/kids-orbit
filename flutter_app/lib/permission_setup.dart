@@ -15,7 +15,8 @@ bool arePermissionsComplete(
     permissionGranted.every((granted) => granted) && notificationAccessGranted;
 
 class PermissionSetupPage extends StatefulWidget {
-  const PermissionSetupPage({super.key});
+  final VoidCallback? onComplete;
+  const PermissionSetupPage({super.key, this.onComplete});
 
   @override
   State<PermissionSetupPage> createState() => _PermissionSetupPageState();
@@ -286,7 +287,13 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           if (_complete) ...[
             const SizedBox(height: 14),
             FilledButton.icon(
-              onPressed: () => setState(() => _proceeded = true),
+              onPressed: () {
+                if (widget.onComplete != null) {
+                  widget.onComplete!.call();
+                } else {
+                  setState(() => _proceeded = true);
+                }
+              },
               icon: const Icon(Icons.arrow_forward_rounded),
               label: const Text('Proceed'),
             ),
