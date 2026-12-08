@@ -769,24 +769,202 @@ class _DevicesPageState extends State<DevicesPage> {
   ]);
 }
 
-class ActivityPage extends StatelessWidget {
+class ActivityPage extends StatefulWidget {
   const ActivityPage({super.key});
+
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-        const BrandHeader(),
-        const SizedBox(height: 28),
-        const Text('Activity', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        const Text('Recent family safety events will appear here.', style: TextStyle(color: Colors.white60)),
-        const SizedBox(height: 22),
-        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)), child: const Column(children: [
-          Icon(Icons.history_rounded, size: 44, color: Colors.white38),
-          SizedBox(height: 10),
-          Text('No activity yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-          SizedBox(height: 6),
-          Text('After a device is paired, authorized events and permission changes will be listed here.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
-        ])),
-      ]);
+  State<ActivityPage> createState() => _ActivityPageState();
+}
+
+class _ActivityPageState extends State<ActivityPage> {
+  List<ParentDevice> _devices = const [];
+  List<ParentActivityEvent> _events = const [];
+  String? _selectedDeviceId;
+  Map<String, dynamic>? _heartbeat;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (mounted) setState(() { _loading = true; _error = null; });
+    try {
+      final devices = await KidsOrbitApi.getParentDevices();
+      if (!mounted) return;
+      final selected = devices.any((d) => d.deviceId == _selectedDeviceId)
+          ? _selectedDeviceId
+          : (devices.isEmpty ? null : devices.first.deviceId);
+      if (selected == null) {
+        setState(() {
+          _devices = devices;
+          _events = const [];
+          _heartbeat = null;
+          _selectedDeviceId = null;
+          _loading = false;
+        });
+        return;
+      }
+      final activity = await KidsOrbitApi.getParentActivity(deviceId: selected);
+      if (!mounted) return;
+      setState(() {
+        _devices = devices;
+        _selectedDeviceId = selected;
+        _events = activity['events'] as List<ParentActivityEvent>;
+        _heartbeat = activity['heartbeat'] as Map<String, dynamic>?;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('HttpException: ', '');
+      });
+    }
+  }
+
+  Future<void> _selectDevice(String? value) async {
+    if (value == null) return;
+    setState(() => _selectedDeviceId = value);
+    await _load();
+  }
+
+  String _time(int milliseconds) {
+    if (milliseconds <= 0) return 'Time not supplied';
+    final d = DateTime.fromMillisecondsSinceEpoch(milliseconds).toLocal();
+    final y = d.year.toString().padLeft(4, '0');
+    final m = d.month.toString().padLeft(2, '0');
+    final day = d.day.toString().padLeft(2, '0');
+    final hour = d.hour.toString().padLeft(2, '0');
+    final minute = d.minute.toString().padLeft(2, '0');
+    return '$y-$m-$day  $hour:$minute';
+  }
+
+  String _safeDetails(ParentActivityEvent event) {
+    const privateKeys = {'message', 'text', 'body', 'content', 'sms', 'notificationtext'};
+    final entries = event.payload.entries.where((entry) =>
+        !privateKeys.contains(entry.key.toLowerCase().replaceAll('_', ''))).take(4);
+    if (entries.isEmpty) return 'No additional details';
+    return entries.map((e) => '${e.key}: ${e.value}').join(' • ');
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const BrandHeader(),
+          const SizedBox(height: 28),
+          Row(children: [
+            const Expanded(child: Text('Activity', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+            IconButton(
+              tooltip: 'Refresh activity',
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          const Text('Timestamped events reported by paired child devices.', style: TextStyle(color: Colors.white60)),
+          if (_devices.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(14)),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: _devices.any((d) => d.deviceId == _selectedDeviceId) ? _selectedDeviceId : _devices.first.deviceId,
+                  dropdownColor: panel,
+                  items: _devices.map((d) => DropdownMenuItem(value: d.deviceId, child: Text(d.deviceLabel))).toList(),
+                  onChanged: _loading ? null : _selectDevice,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          if (_loading)
+            const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
+          else if (_error != null)
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
+              child: Column(children: [
+                const Icon(Icons.cloud_off_rounded, color: Colors.orangeAccent, size: 36),
+                const SizedBox(height: 10),
+                Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+                TextButton(onPressed: _load, child: const Text('Try again')),
+              ]),
+            )
+          else if (_devices.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)),
+              child: const Column(children: [
+                Icon(Icons.phonelink_off_rounded, size: 42, color: Colors.white38),
+                SizedBox(height: 10),
+                Text('No child device connected', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                SizedBox(height: 6),
+                Text('Pair a child phone to view its authorized activity events.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54)),
+              ]),
+            )
+          else ...[
+            if (_heartbeat != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16)),
+                child: Row(children: [
+                  const Icon(Icons.monitor_heart_outlined, color: mint),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Latest device heartbeat', style: TextStyle(fontWeight: FontWeight.bold)),
+                    Text('Received: ${_time((_heartbeat!['receivedAt'] as num?)?.toInt() ?? 0)}', style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                  ])),
+                ]),
+              ),
+            if (_events.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(20)),
+                child: const Column(children: [
+                  Icon(Icons.history_rounded, size: 42, color: Colors.white38),
+                  SizedBox(height: 10),
+                  Text('No activity events yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                  SizedBox(height: 6),
+                  Text('Events will appear when the child app reports activity with the required permissions enabled.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
+                ]),
+              )
+            else
+              ..._events.map((event) => Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white10)),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: blue.withOpacity(.18),
+                    child: Icon(
+                      event.type == 'LOCATION' ? Icons.location_on_outlined
+                          : event.type == 'APP_USAGE' ? Icons.apps_rounded
+                          : event.type == 'DEVICE_STATUS' ? Icons.phone_android_rounded
+                          : event.type == 'NOTIFICATION' ? Icons.notifications_outlined
+                          : Icons.history_rounded,
+                      color: const Color(0xFF8EAEFF),
+                    ),
+                  ),
+                  title: Text(event.type.replaceAll('_', ' '), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text('${_time(event.timestampMs)}\n${_safeDetails(event)}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+                  isThreeLine: true,
+                ),
+              )),
+            if (_events.length >= 50)
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text('Showing the latest 50 events.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, fontSize: 11)),
+              ),
+          ],
+        ],
+      );
 }
 
 class SettingsPage extends StatelessWidget {
