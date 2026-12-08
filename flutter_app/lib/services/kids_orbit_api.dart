@@ -18,70 +18,77 @@ class KidsOrbitPairing {
   static const _deviceIdKey = 'kids_orbit_device_id';
   static const _deviceTokenKey = 'kids_orbit_device_token';
 
-  static Future<KidsOrbitPairingResult> pair({
-    required String code,
-    required String deviceLabel,
-  }) async {
-    final validDigits = code.length == 6 &&
-        code.codeUnits.every((unit) => unit >= 48 && unit <= 57);
-    if (!validDigits) {
-      throw const FormatException('Enter the 6-digit parent pairing code.');
-    }
-
+  static Future<String> _deviceId() async {
     var deviceId = await _storage.read(key: _deviceIdKey);
     if (deviceId == null || deviceId.isEmpty) {
       deviceId = const Uuid().v4();
       await _storage.write(key: _deviceIdKey, value: deviceId);
     }
+    return deviceId;
+  }
 
+  static Future<Map> _postJson(String path, Map<String, dynamic> payload) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 10);
     try {
-      final request = await client.postUrl(
-        Uri.parse('$kidsOrbitApiBase/v1/devices/pair'),
-      );
+      final request = await client.postUrl(Uri.parse('$kidsOrbitApiBase$path'));
       request.headers.contentType = ContentType.json;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      final payload = jsonEncode({
-        'pairingCode': code,
-        'deviceId': deviceId,
-        'deviceLabel':
-            deviceLabel.trim().isEmpty ? 'Child device' : deviceLabel.trim(),
-      });
-      request.contentLength = utf8.encode(payload).length;
-      request.write(payload);
-      final response = await request.close().timeout(
-            const Duration(seconds: 15),
-          );
-      final body = await response.transform(utf8.decoder).join();
-      final decoded = jsonDecode(body);
-      if (response.statusCode != HttpStatus.ok ||
-          decoded is! Map ||
-          decoded['deviceToken'] is! String) {
-        final message = decoded is Map && decoded['error'] is String
-            ? decoded['error'] as String
-            : 'Pairing failed. Check the code and try again.';
-        throw HttpException(message);
+      final body = jsonEncode(payload);
+      request.contentLength = utf8.encode(body).length;
+      request.write(body);
+      final response = await request.close().timeout(const Duration(seconds: 15));
+      final raw = await response.transform(utf8.decoder).join();
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) throw const HttpException('Unexpected server response.');
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException(decoded['error']?.toString() ?? 'Pairing request failed.');
       }
-      await _storage.write(
-        key: _deviceTokenKey,
-        value: decoded['deviceToken'] as String,
-      );
-      return KidsOrbitPairingResult(deviceId);
+      return decoded;
     } finally {
       client.close(force: true);
     }
+  }
+
+  static Future<ChildPairingCode> createCode({
+    required String deviceLabel,
+  }) async {
+    final deviceId = await _deviceId();
+    final result = await _postJson('/v1/devices/pairing-codes', {
+      'deviceId': deviceId,
+      'deviceLabel': deviceLabel.trim().isEmpty ? 'Child device' : deviceLabel.trim(),
+    });
+    final code = result['code'];
+    if (code is! String || code.length != 6) {
+      throw const HttpException('The server returned an invalid pairing code.');
+    }
+    return ChildPairingCode(code: code, expiresInSeconds: (result['expiresInSeconds'] as num?)?.toInt() ?? 600);
+  }
+
+  /// Returns true only after the parent claims this phone's code.
+  static Future<bool> checkPairingStatus(String code) async {
+    final deviceId = await _deviceId();
+    final result = await _postJson('/v1/devices/pairing-status', {
+      'pairingCode': code,
+      'deviceId': deviceId,
+    });
+    if (result['status'] != 'paired') return false;
+    final token = result['deviceToken'];
+    if (token is! String || token.isEmpty) {
+      throw const HttpException('The server did not return a device token.');
+    }
+    await _storage.write(key: _deviceTokenKey, value: token);
+    return true;
   }
 
   static Future<bool> isPaired() async =>
       (await _storage.read(key: _deviceTokenKey))?.isNotEmpty == true;
 }
 
-
-class ParentPairingCode {
+class ChildPairingCode {
   final String code;
-  final String? expiresAt;
-  const ParentPairingCode({required this.code, this.expiresAt});
+  final int expiresInSeconds;
+  const ChildPairingCode({required this.code, required this.expiresInSeconds});
 }
 
 class ParentDevice {
@@ -228,22 +235,19 @@ class KidsOrbitApi {
   static Future<bool> hasParentSession() async =>
       (await _parentStorage.read(key: _parentSessionKey))?.isNotEmpty == true;
 
-  static Future<ParentPairingCode> createParentPairingCode({
-    required String childLabel,
+  static Future<ParentDevice> claimChildPairingCode({
+    required String code,
   }) async {
     final result = await _parentRequest(
-      '/v1/parent/pairing-codes',
+      '/v1/parent/pair-device',
       method: 'POST',
-      body: {'childLabel': childLabel.trim(), 'ttlMinutes': 10},
+      body: {'pairingCode': code.trim()},
     );
-    final code = result['code'];
-    if (code is! String || code.length != 6) {
-      throw const HttpException('The server returned an invalid pairing code.');
+    final device = result['device'];
+    if (device is! Map) {
+      throw const HttpException('The server did not return the linked device.');
     }
-    return ParentPairingCode(
-      code: code,
-      expiresAt: result['expiresAt']?.toString(),
-    );
+    return ParentDevice.fromJson(device);
   }
 
   static Future<List<ParentDevice>> getParentDevices() async {
