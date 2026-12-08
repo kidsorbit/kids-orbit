@@ -756,6 +756,7 @@ class _ChildSetupState extends State<ChildSetup> {
   bool creating = false;
   bool waiting = false;
   bool paired = false;
+  bool permissionSetupComplete = false;
   bool checking = false;
   String? error;
   ChildPairingCode? pairingCode;
@@ -771,7 +772,12 @@ class _ChildSetupState extends State<ChildSetup> {
     final savedPairing = await KidsOrbitPairing.isPaired();
     if (!mounted) return;
     if (savedPairing) {
-      setState(() => paired = true);
+      final setupComplete = await KidsOrbitPairing.isPermissionSetupComplete();
+      if (!mounted) return;
+      setState(() {
+        paired = true;
+        permissionSetupComplete = setupComplete;
+      });
       return;
     }
     final pending = await KidsOrbitPairing.loadPendingCode();
@@ -837,7 +843,11 @@ class _ChildSetupState extends State<ChildSetup> {
   @override
   Widget build(BuildContext context) {
     if (paired) {
-      return const PermissionSetupPage();
+      if (permissionSetupComplete) return const ChildHomePage();
+      return PermissionSetupPage(onComplete: () async {
+        await KidsOrbitPairing.markPermissionSetupComplete();
+        if (mounted) setState(() => permissionSetupComplete = true);
+      });
     }
 
     return Scaffold(
@@ -904,6 +914,87 @@ class _ChildSetupState extends State<ChildSetup> {
       ]),
     );
   }
+}
+
+
+class ChildHomePage extends StatelessWidget {
+  const ChildHomePage({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          title: const Text('Kids Orbit Kids'),
+          actions: [
+            IconButton(
+              tooltip: 'Review permissions',
+              icon: const Icon(Icons.verified_user_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PermissionSetupPage(
+                    onComplete: () => Navigator.pop(context),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(22),
+          children: [
+            const SizedBox(height: 20),
+            const Icon(Icons.shield_moon_rounded,
+                color: Color(0xFF8EAEFF), size: 78),
+            const SizedBox(height: 18),
+            const Text(
+              'Device is connected',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Kids Orbit is active on this phone. The app remains visible and you can review permissions whenever you choose.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white60, height: 1.5),
+            ),
+            const SizedBox(height: 26),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: panel,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white12),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Privacy and session controls',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  SizedBox(height: 8),
+                  Text(
+                    'Camera, microphone and screen sharing are not active in the background. Each future session must be started visibly and approved using Android controls.',
+                    style: TextStyle(color: Colors.white60, height: 1.45),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PermissionSetupPage(
+                    onComplete: () => Navigator.pop(context),
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.fact_check_outlined),
+              label: const Text('Review permissions'),
+            ),
+          ],
+        ),
+      );
 }
 
 Widget _permission(IconData icon, String title, String description) => Container(
