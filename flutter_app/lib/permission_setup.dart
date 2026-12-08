@@ -108,36 +108,50 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
     });
   }
 
-  Future<void> _request(_PermissionItem item) async {
+  Future<void> _requestAllRuntimePermissions() async {
     if (_requesting) return;
+    final pending = _items
+        .where((item) => item.status?.isGranted != true)
+        .toList(growable: false);
+    if (pending.isEmpty) return;
+
     setState(() {
       _requesting = true;
       _message = null;
     });
     try {
-      if (item.permission == Permission.locationAlways &&
-          !(await Permission.locationWhenInUse.isGranted)) {
-        if (mounted) {
-          setState(() => _message = 'Allow Location first. Android requires foreground location before background location.');
-        }
-        return;
-      }
-      final result = await item.permission.request();
+      // Request every missing runtime permission in one setup action.
+      // Android may still display separate system dialogs for different groups.
+      final results = await pending
+          .map((item) => item.permission)
+          .toList()
+          .request();
       if (!mounted) return;
+
+      final blocked = <String>[];
+      final denied = <String>[];
       setState(() {
-        item.status = result;
+        for (final item in pending) {
+          final status = results[item.permission];
+          if (status != null) item.status = status;
+          if (status?.isPermanentlyDenied == true || status?.isRestricted == true) {
+            blocked.add(item.title);
+          } else if (status?.isGranted != true) {
+            denied.add(item.title);
+          }
+        }
         _complete = arePermissionsComplete(
           _items.map((entry) => entry.status?.isGranted == true),
           _notificationAccessGranted,
         );
-        if (result.isPermanentlyDenied || result.isRestricted) {
-          _message = '${item.title}: Android is blocking the request. Open app settings if you want to change it.';
-        } else if (!result.isGranted) {
-          _message = '${item.title} was not allowed. You can try again; it will stay marked as not granted.';
+        if (blocked.isNotEmpty) {
+          _message = '${blocked.join(', ')} is blocked by Android. Open app settings if you want to change it.';
+        } else if (denied.isNotEmpty) {
+          _message = '${denied.join(', ')} was not allowed. You can review and request missing permissions again.';
         }
       });
     } catch (error) {
-      if (mounted) setState(() => _message = 'Could not request permission: $error');
+      if (mounted) setState(() => _message = 'Could not request permissions: $error');
     } finally {
       if (mounted) setState(() => _requesting = false);
     }
@@ -241,6 +255,21 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           ),
           const SizedBox(height: 22),
           for (final item in _items) _permissionCard(item),
+          FilledButton.icon(
+            onPressed: _requesting || _items.every((item) => item.status?.isGranted == true)
+                ? null
+                : _requestAllRuntimePermissions,
+            icon: _requesting
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.verified_user_outlined),
+            label: Text(_requesting ? 'Requesting permissions…' : 'Request all missing permissions'),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'One tap requests all missing runtime permissions. Android may show separate system prompts. Notification Access is a special setting and must be enabled separately below. Screen sharing is approved by Android each time it starts.',
+            style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.45),
+          ),
+          const SizedBox(height: 12),
           _notificationAccessCard(),
           if (_message != null) ...[
             const SizedBox(height: 10),
@@ -399,10 +428,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           if (granted)
             const Icon(Icons.check_circle_rounded, color: _success)
           else
-            TextButton(
-              onPressed: _requesting ? null : () => _request(item),
-              child: const Text('Allow'),
-            ),
+            const Icon(Icons.radio_button_unchecked_rounded, color: Colors.white38),
         ],
       ),
     );
