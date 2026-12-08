@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kids_orbit/services/kids_orbit_api.dart';
+import 'package:kids_orbit/permission_setup.dart';
 
 void main() {
   group('ChildPairingCode', () {
