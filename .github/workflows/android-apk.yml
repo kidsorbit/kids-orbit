@@ -30,18 +30,54 @@ jobs:
         working-directory: flutter_app
         run: flutter create --platforms=android --project-name kids_orbit .
 
+      - name: Configure separate Parent and Kids Android apps
+        working-directory: flutter_app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/build.gradle.kts")
+          source = path.read_text()
+          marker = "    defaultConfig {"
+          flavors = '''    flavorDimensions += "edition"
+              productFlavors {
+                  create("parent") {
+                      dimension = "edition"
+                      applicationIdSuffix = ".parent"
+                      resValue("string", "app_name", "Kids Orbit Parent")
+                  }
+                  create("kids") {
+                      dimension = "edition"
+                      applicationIdSuffix = ".kids"
+                      resValue("string", "app_name", "Kids Orbit Kids")
+                  }
+              }
+
+          '''
+          if 'create("parent")' not in source:
+              if marker not in source:
+                  raise SystemExit("Could not find Android defaultConfig block")
+              source = source.replace(marker, flavors + marker, 1)
+              path.write_text(source)
+          PY
+
       - name: Install dependencies
         working-directory: flutter_app
         run: flutter pub get
 
-      - name: Build installable debug APK
+      - name: Build separate Parent APK
         working-directory: flutter_app
-        run: flutter build apk --debug
+        run: flutter build apk --debug --flavor parent --target lib/main_parent.dart
 
-      - name: Upload APK artifact
+      - name: Build separate Kids APK
+        working-directory: flutter_app
+        run: flutter build apk --debug --flavor kids --target lib/main_kids.dart
+
+      - name: Upload Parent and Kids APKs
         uses: actions/upload-artifact@v4
         with:
-          name: kids-orbit-debug-apk
-          path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+          name: kids-orbit-parent-and-kids-apks
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/app-parent-debug.apk
+            flutter_app/build/app/outputs/flutter-apk/app-kids-debug.apk
           if-no-files-found: error
           retention-days: 14
