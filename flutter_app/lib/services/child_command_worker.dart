@@ -12,21 +12,42 @@ class ChildCommandWorker {
 
   final void Function(String status) onStatus;
   Timer? _timer;
+  Timer? _heartbeatTimer;
   bool _running = false;
   bool _busy = false;
+  bool _heartbeatBusy = false;
 
   void start() {
     if (_running) return;
     _running = true;
-    onStatus('Connected: waiting for parent commands while this app is open.');
+    onStatus('Kids Orbit is active. Parent commands are checked while this app is open.');
     _poll();
+    _sendHeartbeat();
     _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
+    _heartbeatTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _sendHeartbeat(),
+    );
   }
 
   void stop() {
     _running = false;
     _timer?.cancel();
     _timer = null;
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
+  }
+
+  Future<void> _sendHeartbeat() async {
+    if (!_running || _heartbeatBusy) return;
+    _heartbeatBusy = true;
+    try {
+      await KidsOrbitPairing.reportHeartbeat();
+    } catch (error) {
+      if (_running) onStatus('Device status sync unavailable: $error');
+    } finally {
+      _heartbeatBusy = false;
+    }
   }
 
   Future<void> _poll() async {
