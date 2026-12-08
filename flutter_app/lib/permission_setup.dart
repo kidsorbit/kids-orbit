@@ -45,6 +45,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
   bool _loading = true;
   bool _requesting = false;
   bool _complete = false;
+  bool _proceeded = false;
   String? _message;
 
   @override
@@ -115,6 +116,46 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       return const Scaffold(
         backgroundColor: _pageBackground,
         body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (_proceeded) {
+      return Scaffold(
+        backgroundColor: _pageBackground,
+        appBar: AppBar(
+          title: const Text('Setup summary'),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => setState(() => _proceeded = false),
+          ),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(24),
+          children: [
+            const Icon(Icons.check_circle_rounded, color: _success, size: 64),
+            const SizedBox(height: 16),
+            const Text('Kids Orbit setup complete', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            const Text(
+              'The permissions shown below are granted. Kids Orbit remains visible on this device. Live notification previews from other apps, location updates and camera/microphone sessions still need their separate service integrations and testing.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white60, height: 1.5),
+            ),
+            const SizedBox(height: 22),
+            for (final item in _items)
+              ListTile(
+                leading: const Icon(Icons.check_circle_rounded, color: _success),
+                title: Text(item.title),
+                subtitle: const Text('Allowed'),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => setState(() => _proceeded = false),
+              child: const Text('Review permissions'),
+            ),
+          ],
+        ),
       );
     }
 
@@ -192,6 +233,12 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
             ),
           if (_complete) ...[
             const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () => setState(() => _proceeded = true),
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: const Text('Proceed'),
+            ),
+            const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _refreshStatuses,
               icon: const Icon(Icons.refresh_rounded),
