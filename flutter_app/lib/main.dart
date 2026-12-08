@@ -1178,7 +1178,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
                     ),
                     border: Border.all(color: const Color(0xFFFFD45A), width: 3),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x5530A7FF), blurRadius: 26, spread: 2),
+                      BoxShadow(color: Color(0x5530A7FF), blurRadius: 26, spreadRadius: 2),
                     ],
                   ),
                   child: const Icon(Icons.shield_rounded,
