@@ -1424,6 +1424,8 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
     if (_sharingNotifications) return;
     if (_notificationSharingEnabled) {
       await _notificationChannel.invokeMethod<bool>('setCollectionEnabled', {'enabled': false});
+      // Turning sharing off also discards locally queued metadata.
+      await _notificationChannel.invokeMethod<void>('clearPending', {'count': 100});
       if (mounted) setState(() {
         _notificationSharingEnabled = false;
         _notificationStatus = 'Notification metadata sharing is off.';
