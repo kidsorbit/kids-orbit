@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'services/kids_orbit_api.dart';
 import 'services/child_command_worker.dart';
@@ -887,6 +888,19 @@ class _ActivityPageState extends State<ActivityPage> {
   }
 
   String _safeDetails(ParentActivityEvent event) {
+    if (event.type == 'APP_USAGE') {
+      final apps = event.payload['apps'];
+      if (apps is! List || apps.isEmpty) return 'No app usage entries in this period';
+      return apps.whereType<Map>().take(3).map((app) {
+        final packageName = app['packageName']?.toString() ?? 'Unknown app';
+        final millis = (app['foregroundMs'] as num?)?.toInt() ?? 0;
+        final minutes = (millis / 60000).round();
+        final hours = minutes ~/ 60;
+        final remainder = minutes % 60;
+        final duration = hours > 0 ? '${hours}h ${remainder}m' : '${minutes}m';
+        return '$packageName: $duration';
+      }).join(' • ');
+    }
     const privateKeys = {'message', 'text', 'body', 'content', 'sms', 'notificationtext'};
     final entries = event.payload.entries.where((entry) =>
         !privateKeys.contains(entry.key.toLowerCase().replaceAll('_', ''))).take(4);
@@ -1367,6 +1381,9 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
   String _commandStatus = 'Starting secure command connection…';
   bool _sharingLocation = false;
   String? _locationStatus;
+  bool _sharingUsage = false;
+  String? _usageStatus;
+  static const MethodChannel _usageChannel = MethodChannel('kids_orbit/usage_access');
 
   @override
   void initState() {
@@ -1424,6 +1441,48 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
       if (mounted) setState(() => _locationStatus = 'Location not shared: ${error.toString().replaceFirst('Exception: ', '')}');
     } finally {
       if (mounted) setState(() => _sharingLocation = false);
+    }
+  }
+
+  Future<void> _shareUsageSummary() async {
+    if (_sharingUsage) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Share app usage summary?'),
+        content: const Text('This sends the names of apps and their total foreground time for the last 24 hours to the connected Parent App. It does not send messages, screenshots, keystrokes or app contents. You can cancel.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Continue')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() { _sharingUsage = true; _usageStatus = 'Checking Android Usage Access…'; });
+    try {
+      final enabled = await _usageChannel.invokeMethod<bool>('hasAccess') ?? false;
+      if (!enabled) {
+        await _usageChannel.invokeMethod<void>('openSettings');
+        if (mounted) {
+          setState(() => _usageStatus = 'Enable Kids Orbit under Android Usage Access, then return and tap Share summary again.');
+        }
+        return;
+      }
+      setState(() => _usageStatus = 'Preparing the last 24-hour summary…');
+      final raw = await _usageChannel.invokeMethod<List<dynamic>>('getSummary') ?? const [];
+      final apps = raw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList();
+      await KidsOrbitPairing.reportAppUsageSummary(apps);
+      if (mounted) {
+        setState(() => _usageStatus = 'App usage summary sent to the Parent App (${apps.length} apps).');
+      }
+    } on PlatformException catch (error) {
+      if (mounted) setState(() => _usageStatus = 'Usage summary not shared: ${error.message ?? error.code}');
+    } on MissingPluginException {
+      if (mounted) setState(() => _usageStatus = 'Usage Access bridge is not available in this Android build yet.');
+    } catch (error) {
+      if (mounted) setState(() => _usageStatus = 'Usage summary not shared: $error');
+    } finally {
+      if (mounted) setState(() => _sharingUsage = false);
     }
   }
 
@@ -1530,6 +1589,27 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
                     if (_locationStatus != null) ...[
                       const SizedBox(height: 6),
                       Text(_locationStatus!, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('App usage history', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 5),
+                    const Text('Share a one-time summary of app names and foreground time from the last 24 hours. Android requires you to enable Usage Access in Settings. No app content is collected.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _sharingUsage ? null : _shareUsageSummary,
+                      icon: _sharingUsage ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.query_stats_rounded),
+                      label: Text(_sharingUsage ? 'Preparing summary…' : 'Share app usage summary once'),
+                    ),
+                    if (_usageStatus != null) ...[
+                      const SizedBox(height: 6),
+                      Text(_usageStatus!, style: const TextStyle(color: Colors.white70, fontSize: 11)),
                     ],
                   ]),
                 ),
