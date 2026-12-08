@@ -22,6 +22,7 @@ class KidsOrbitPairing {
   static const _deviceTokenKey = 'kids_orbit_device_token';
   static const _pendingCodeKey = 'kids_orbit_pending_pairing_code';
   static const _pendingExpiryKey = 'kids_orbit_pending_pairing_expiry';
+  static const _permissionSetupCompleteKey = 'kids_orbit_permission_setup_complete';
 
   static Future<String> _deviceId() async {
     var deviceId = await _storage.read(key: _deviceIdKey);
@@ -120,6 +121,15 @@ class KidsOrbitPairing {
 
   static Future<bool> isPaired() async =>
       (await _storage.read(key: _deviceTokenKey))?.isNotEmpty == true;
+
+  static Future<bool> isPermissionSetupComplete() async =>
+      (await _storage.read(key: _permissionSetupCompleteKey)) == 'true';
+
+  static Future<void> markPermissionSetupComplete() async =>
+      _storage.write(key: _permissionSetupCompleteKey, value: 'true');
+
+  static Future<void> clearPermissionSetupComplete() async =>
+      _storage.delete(key: _permissionSetupCompleteKey);
 }
 
 class ChildPairingCode {
