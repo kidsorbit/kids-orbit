@@ -215,6 +215,32 @@ class ParentDevice {
       );
 }
 
+class ParentActivityEvent {
+  final String type;
+  final int timestampMs;
+  final Map<String, dynamic> payload;
+  final int receivedAtMs;
+
+  const ParentActivityEvent({
+    required this.type,
+    required this.timestampMs,
+    required this.payload,
+    required this.receivedAtMs,
+  });
+
+  factory ParentActivityEvent.fromJson(Map data) => ParentActivityEvent(
+        type: (data['type'] ?? 'UNKNOWN').toString(),
+        timestampMs: (data['ts'] as num?)?.toInt() ?? 0,
+        payload: data['payload'] is Map
+            ? Map<String, dynamic>.from(data['payload'] as Map)
+            : const <String, dynamic>{},
+        receivedAtMs: (data['receivedAt'] as num?)?.toInt() ?? 0,
+      );
+
+  DateTime get occurredAt =>
+      DateTime.fromMillisecondsSinceEpoch(timestampMs).toLocal();
+}
+
 class KidsOrbitHealth {
   final bool gatewayOnline;
   final bool streamOnline;
@@ -365,6 +391,28 @@ class KidsOrbitApi {
         .whereType<Map>()
         .map(ParentDevice.fromJson)
         .toList(growable: false);
+  }
+
+  /// Loads bounded event history for a device owned by the signed-in parent.
+  static Future<Map<String, dynamic>> getParentActivity({
+    required String deviceId,
+    int limit = 50,
+  }) async {
+    if (deviceId.trim().isEmpty) {
+      throw const HttpException('A child device must be selected.');
+    }
+    final path = '/v1/parent/events?deviceId=${Uri.encodeQueryComponent(deviceId)}&limit=${limit.clamp(1, 100)}';
+    final result = await _parentRequest(path);
+    final rawEvents = result['events'];
+    final events = rawEvents is List
+        ? rawEvents.whereType<Map>().map(ParentActivityEvent.fromJson).toList()
+        : <ParentActivityEvent>[];
+    return {
+      'events': events,
+      'heartbeat': result['heartbeat'] is Map
+          ? Map<String, dynamic>.from(result['heartbeat'] as Map)
+          : null,
+    };
   }
 
   /// Queues a supported action for a device owned by the signed-in parent.
