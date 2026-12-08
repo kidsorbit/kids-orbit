@@ -176,7 +176,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           ),
           const SizedBox(height: 8),
           const Text(
-            'Allow each permission separately. Android controls the actual permission prompt. A granted permission normally stays granted until it is revoked or reset in system settings.',
+            'Tap Allow on each permission separately. Android controls the actual prompt. A granted permission normally stays granted until it is revoked or reset in system settings.',
             style: TextStyle(color: Colors.white60, height: 1.5),
             textAlign: TextAlign.center,
           ),
@@ -217,18 +217,6 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
                   ),
                 ],
               ),
-            )
-          else
-            FilledButton.icon(
-              onPressed: _requesting || _nextPendingIndex < 0
-                  ? null
-                  : () => _request(_items[_nextPendingIndex]),
-              icon: _requesting
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.verified_user_outlined),
-              label: Text(_requesting
-                  ? 'Waiting for Android…'
-                  : 'Allow next: ${_items[_nextPendingIndex].title}'),
             ),
           if (_complete) ...[
             const SizedBox(height: 14),
@@ -261,7 +249,6 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
 
   Widget _permissionCard(_PermissionItem item, int index) {
     final granted = item.status?.isGranted == true;
-    final isNext = _nextPendingIndex == index;
     final statusText = granted
         ? 'ALLOWED'
         : item.status?.isPermanentlyDenied == true
@@ -299,8 +286,11 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           ),
           if (granted)
             const Icon(Icons.check_circle_rounded, color: _success)
-          else if (isNext && !_requesting)
-            const Icon(Icons.arrow_forward_rounded, color: Colors.white70),
+          else
+            TextButton(
+              onPressed: _requesting ? null : () => _request(item),
+              child: const Text('Allow'),
+            ),
         ],
       ),
     );
