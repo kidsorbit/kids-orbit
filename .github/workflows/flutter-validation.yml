@@ -38,6 +38,10 @@ jobs:
         working-directory: flutter_app
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      - name: Run pairing and health edge-case tests
+        working-directory: flutter_app
+        run: flutter test
+
       - name: Generate Android platform files
         working-directory: flutter_app
         run: flutter create --platforms=android --project-name kids_orbit .
