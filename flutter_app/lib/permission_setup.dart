@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter/services.dart';
 
-const _pageBackground = Color(0xFF081426);
-const _panelBackground = Color(0xFF12243D);
-const _success = Color(0xFF36D6B0);
+const _pageBackground = Color(0xFF041638);
+const _panelBackground = Color(0xFF092653);
+const _success = Color(0xFFFFD45A);
 const _notificationAccessChannel = MethodChannel('kids_orbit/notification_access');
 
 /// Shared completion rule used by the UI and unit tests.
@@ -232,7 +232,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
         children: [
-          const Icon(Icons.verified_user_outlined, size: 54, color: Color(0xFF8EAEFF)),
+          const Icon(Icons.shield_rounded, size: 62, color: Color(0xFFFFD45A)),
           const SizedBox(height: 14),
           const Text(
             'Review device permissions',
