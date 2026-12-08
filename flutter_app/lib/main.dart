@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'services/kids_orbit_api.dart';
 import 'services/child_command_worker.dart';
 import 'permission_setup.dart';
@@ -1364,6 +1365,8 @@ class ChildHomePage extends StatefulWidget {
 class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserver {
   late final ChildCommandWorker _worker;
   String _commandStatus = 'Starting secure command connection…';
+  bool _sharingLocation = false;
+  String? _locationStatus;
 
   @override
   void initState() {
@@ -1373,6 +1376,55 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
       if (mounted) setState(() => _commandStatus = value);
     });
     _worker.start();
+  }
+
+  Future<void> _shareCurrentLocation() async {
+    if (_sharingLocation) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Share current location?'),
+        content: const Text('Kids Orbit will send one current location fix to the connected Parent App. It will not track continuously. You can cancel now.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Share once')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() { _sharingLocation = true; _locationStatus = 'Checking location permission…'; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('Turn on Location in Android quick settings, then try again.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied) {
+        throw Exception('Location permission was denied.');
+      }
+      if (permission == LocationPermission.deniedForever) {
+        throw Exception('Location permission is blocked in Android settings.');
+      }
+      setState(() => _locationStatus = 'Getting one location fix…');
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      await KidsOrbitPairing.reportLocation(
+        latitude: position.latitude,
+        longitude: position.longitude,
+        accuracyMeters: position.accuracy,
+      );
+      if (mounted) setState(() => _locationStatus = 'One location update sent to the Parent App.');
+    } catch (error) {
+      if (mounted) setState(() => _locationStatus = 'Location not shared: ${error.toString().replaceFirst('Exception: ', '')}');
+    } finally {
+      if (mounted) setState(() => _sharingLocation = false);
+    }
   }
 
   @override
@@ -1459,6 +1511,27 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('Location sharing', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 5),
+                    const Text('Share one current location with your parent only after confirming below. No continuous tracking is active.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _sharingLocation ? null : _shareCurrentLocation,
+                      icon: _sharingLocation ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.location_on_outlined),
+                      label: Text(_sharingLocation ? 'Sharing…' : 'Share current location once'),
+                    ),
+                    if (_locationStatus != null) ...[
+                      const SizedBox(height: 6),
+                      Text(_locationStatus!, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ]),
                 ),
                 const SizedBox(height: 14),
                 Container(
