@@ -249,7 +249,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           ),
           const SizedBox(height: 8),
           const Text(
-            'Tap Allow on each permission separately. Android controls the actual prompt. A granted permission normally stays granted until it is revoked or reset in system settings.',
+            'Tap Allow on each permission separately. Android controls the actual prompt. Camera and microphone permissions are one-time Android runtime grants: after Allow, they are reused without another system permission prompt while still granted. Android may revoke them if the user changes settings or the OS resets unused permissions. Screen sharing is different and always needs Android approval for each session.',
             style: TextStyle(color: Colors.white60, height: 1.5),
             textAlign: TextAlign.center,
           ),
