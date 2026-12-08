@@ -667,7 +667,43 @@ class _ChildSetupState extends State<ChildSetup> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    if (paired) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Child Device Setup')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.check_circle_rounded, color: mint, size: 82),
+                const SizedBox(height: 20),
+                const Text('Device successfully linked!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 10),
+                const Text(
+                  'This child phone is now connected to the parent account. The pairing code is no longer needed.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white60, height: 1.5),
+                ),
+                const SizedBox(height: 26),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Done'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+    return Scaffold(
         appBar: AppBar(title: const Text('Child Device Setup')),
         body: ListView(padding: const EdgeInsets.all(24), children: [
           Container(height: 110, decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(24)), child: const Icon(Icons.phonelink_setup_rounded, size: 58, color: Color(0xFF8EAEFF))),
@@ -721,6 +757,7 @@ class _ChildSetupState extends State<ChildSetup> {
           ),
         ]),
       );
+  }
 }
 
 Widget _permission(IconData icon, String title, String description) => Container(
