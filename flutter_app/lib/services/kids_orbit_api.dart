@@ -153,6 +153,22 @@ class KidsOrbitPairing {
     }
   }
 
+  /// Reports a foreground heartbeat for the paired child device. This is
+  /// sent only while Kids Orbit is visibly open; stale timestamps let the
+  /// parent distinguish an old connection from a currently active one.
+  static Future<void> reportHeartbeat() async {
+    await _deviceRequest('/v1/devices/heartbeat',
+      method: 'POST',
+      body: {
+        'ts': DateTime.now().toUtc().millisecondsSinceEpoch,
+        'appState': 'foreground',
+        'cameraActive': false,
+        'microphoneActive': false,
+        'screenCaptureActive': false,
+      },
+    );
+  }
+
   /// Long-polls the authenticated device command queue. This only receives
   /// commands; platform handlers must still enforce Android user approval.
   static Future<List<Map<String, dynamic>>> pollCommands({int waitSeconds = 15}) async {
