@@ -29,7 +29,7 @@ required = [
     "    def admin_ok(self):",
     '            if path == "/v1/devices/pair":',
     "    def parent_devices(self, parent_id):",
-    "    def queue_command(self, device_id, kind, args):",
+    "    def queue_command(self, device_id, kind, args=None):",
     "COMMAND_KINDS",
 ]
 missing = [item for item in required if item not in source]
