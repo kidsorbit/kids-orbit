@@ -3,6 +3,14 @@ import 'package:kids_orbit/services/kids_orbit_api.dart';
 import 'package:kids_orbit/permission_setup.dart';
 
 void main() {
+  group('Permission setup completion rule', () {
+    test('requires every runtime permission and Notification Access', () {
+      expect(arePermissionsComplete([true, true, true], true), isTrue);
+      expect(arePermissionsComplete([true, false, true], true), isFalse);
+      expect(arePermissionsComplete([true, true, true], false), isFalse);
+    });
+  });
+
   group('Pending pairing expiry', () {
     test('returns remaining seconds and expires old codes', () {
       expect(
