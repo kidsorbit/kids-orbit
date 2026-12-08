@@ -1434,7 +1434,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
-        content: Text('$purpose\n\nYou can decline. Nothing starts unless you choose Allow. Camera, microphone and screen sharing are not currently implemented, so even if you allow this request, no capture will start.'),
+        content: Text('$purpose\n\nYou can decline. Camera and microphone Android permissions are requested only when missing; once granted, Android normally keeps them granted and Kids Orbit will not ask again unless you revoke them or Android resets them. You may still approve or decline each requested session here. Screen sharing always needs a fresh Android system approval for every session. Camera, microphone and screen-sharing capture are not implemented yet, so allowing this request does not start capture.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
