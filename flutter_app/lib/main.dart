@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'services/kids_orbit_api.dart';
+import 'services/child_command_worker.dart';
 import 'permission_setup.dart';
 
 const navy = Color(0xFF081426);
@@ -1078,8 +1079,45 @@ class _ChildSetupState extends State<ChildSetup> {
 }
 
 
-class ChildHomePage extends StatelessWidget {
+class ChildHomePage extends StatefulWidget {
   const ChildHomePage({super.key});
+
+  @override
+  State<ChildHomePage> createState() => _ChildHomePageState();
+}
+
+class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserver {
+  late final ChildCommandWorker _worker;
+  String _commandStatus = 'Starting secure command connection…';
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _worker = ChildCommandWorker(onStatus: (value) {
+      if (mounted) setState(() => _commandStatus = value);
+    });
+    _worker.start();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _worker.start();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _worker.stop();
+      if (mounted) setState(() => _commandStatus = 'Paused while Kids Orbit is not visible.');
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _worker.stop();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1104,7 +1142,7 @@ class ChildHomePage extends StatelessWidget {
                     ),
                     border: Border.all(color: const Color(0xFFFFD45A), width: 3),
                     boxShadow: const [
-                      BoxShadow(color: Color(0x5530A7FF), blurRadius: 26, spreadRadius: 2),
+                      BoxShadow(color: Color(0x5530A7FF), blurRadius: 26, spread: 2),
                     ],
                   ),
                   child: const Icon(Icons.shield_rounded,
@@ -1144,6 +1182,25 @@ class ChildHomePage extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white60, height: 1.5, fontSize: 12),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: panel,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.sync_rounded, color: Color(0xFF8EAEFF), size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(_commandStatus,
+                        style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.4))),
                     ],
                   ),
                 ),
