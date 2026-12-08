@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -1470,13 +1471,14 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
     try {
       final access = await _notificationChannel.invokeMethod<bool>('isEnabled') ?? false;
       if (!access) return;
-      final raw = await _notificationChannel.invokeMethod<String>('drainPending') ?? '[]';
+      final raw = await _notificationChannel.invokeMethod<String>('peekPending') ?? '[]';
       final decoded = jsonDecode(raw);
       if (decoded is! List || decoded.isEmpty) return;
       final items = decoded.whereType<Map>()
           .map((item) => Map<String, dynamic>.from(item))
           .toList(growable: false);
       await KidsOrbitPairing.reportNotificationMetadata(items);
+      await _notificationChannel.invokeMethod<void>('clearPending');
       if (mounted) setState(() => _notificationStatus = 'Sent ${items.length} notification app record(s); content was not collected.');
     } catch (error) {
       if (mounted) setState(() => _notificationStatus = 'Notification metadata sync pending: $error');
