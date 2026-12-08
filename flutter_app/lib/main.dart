@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'services/kids_orbit_api.dart';
+import 'permission_setup.dart';
 
 const navy = Color(0xFF081426);
 const panel = Color(0xFF12243D);
@@ -809,24 +810,7 @@ class _ChildSetupState extends State<ChildSetup> {
   @override
   Widget build(BuildContext context) {
     if (paired) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Child device connected')),
-        body: Center(child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.check_circle_rounded, color: mint, size: 82),
-            const SizedBox(height: 20),
-            const Text('Device successfully linked!', textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 10),
-            const Text('This phone is now linked to your parent account. Its secure device token has been saved on this phone.',
-                textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, height: 1.5)),
-            const SizedBox(height: 26),
-            const Text('Setup is complete. This phone is now connected. You can safely close the app.',
-                textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.5)),
-          ]),
-        )),
-      );
+      return const PermissionSetupPage();
     }
 
     return Scaffold(
