@@ -93,6 +93,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       notificationAccess = false;
     }
     if (!mounted) return;
+    final setupWasComplete = _complete || _proceeded;
     setState(() {
       for (var i = 0; i < _items.length; i++) {
         _items[i].status = statuses[i];
@@ -103,9 +104,11 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
         _items.map((item) => item.status?.isGranted == true),
         _notificationAccessGranted,
       );
-      if (!_complete) {
+      if (!_complete && setupWasComplete) {
         _proceeded = false;
         _message = 'A permission is no longer enabled. Review the list before continuing.';
+      } else if (_complete && setupWasComplete) {
+        _message = null;
       }
     });
   }
