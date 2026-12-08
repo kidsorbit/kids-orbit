@@ -333,6 +333,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   List<ParentDevice> devices = const [];
+  String? selectedChildId;
   bool devicesLoading = true;
   String? devicesError;
 
@@ -348,6 +349,9 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       setState(() {
         devices = result;
+        if (selectedChildId == null || !result.any((device) => device.deviceId == selectedChildId)) {
+          selectedChildId = result.isEmpty ? null : result.first.deviceId;
+        }
         devicesLoading = false;
         devicesError = null;
       });
@@ -370,7 +374,52 @@ class _HomePageState extends State<HomePage> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
           const BrandHeader(),
-          const SizedBox(height: 26),
+          const SizedBox(height: 16),
+          if (devices.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: panel,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.child_care_rounded, color: Color(0xFF8EAEFF)),
+                  const SizedBox(width: 10),
+                  const Text('Child', style: TextStyle(color: Colors.white60)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        isExpanded: true,
+                        value: devices.any((device) => device.deviceId == selectedChildId)
+                            ? selectedChildId
+                            : devices.first.deviceId,
+                        dropdownColor: panel,
+                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                        items: devices.map((device) => DropdownMenuItem<String>(
+                          value: device.deviceId,
+                          child: Text(device.deviceLabel, overflow: TextOverflow.ellipsis),
+                        )).toList(),
+                        onChanged: (value) => setState(() => selectedChildId = value),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'View selected child',
+                    onPressed: () {
+                      final selected = devices.where((d) => d.deviceId == selectedChildId).firstOrNull;
+                      if (selected != null) {
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => ChildProfilePage(device: selected)));
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 18),
           const Text('Good evening 👋', style: TextStyle(color: Colors.white60, fontSize: 14)),
           const SizedBox(height: 4),
           const Text('Your family overview', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
