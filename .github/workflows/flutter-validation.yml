@@ -180,8 +180,17 @@ jobs:
                                   result.success(prefs.getString("pending_metadata", "[]") ?: "[]")
                               }
                               "clearPending" -> {
-                                  getSharedPreferences("kids_orbit_notification", Context.MODE_PRIVATE)
-                                      .edit().putString("pending_metadata", "[]").apply()
+                                  val prefs = getSharedPreferences("kids_orbit_notification", Context.MODE_PRIVATE)
+                                  val count = (call.argument<Int>("count") ?: 0).coerceAtLeast(0)
+                                  synchronized(KidsOrbitNotificationListener::class.java) {
+                                      val queue = try { org.json.JSONArray(prefs.getString("pending_metadata", "[]") ?: "[]") }
+                                                  catch (_: Exception) { org.json.JSONArray() }
+                                      val remaining = org.json.JSONArray()
+                                      for (index in count.coerceAtMost(queue.length()) until queue.length()) {
+                                          remaining.put(queue.getJSONObject(index))
+                                      }
+                                      prefs.edit().putString("pending_metadata", remaining.toString()).apply()
+                                  }
                                   result.success(null)
                               }
                               else -> result.notImplemented()
