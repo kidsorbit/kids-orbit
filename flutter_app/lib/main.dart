@@ -784,6 +784,7 @@ class _ActivityPageState extends State<ActivityPage> {
   bool _loading = true;
   bool _loadingMore = false;
   bool _hasMore = false;
+  String? _loadMoreError;
   String? _error;
 
   @override
@@ -839,7 +840,7 @@ class _ActivityPageState extends State<ActivityPage> {
       setState(() => _hasMore = false);
       return;
     }
-    setState(() => _loadingMore = true);
+    setState(() { _loadingMore = true; _loadMoreError = null; });
     try {
       final page = await KidsOrbitApi.getParentActivity(
         deviceId: deviceId,
@@ -856,12 +857,13 @@ class _ActivityPageState extends State<ActivityPage> {
         ];
         _hasMore = older.length >= 50;
         _loadingMore = false;
+        _loadMoreError = null;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loadingMore = false;
-        _error = e.toString().replaceFirst('HttpException: ', '');
+        _loadMoreError = e.toString().replaceFirst('HttpException: ', '');
       });
     }
   }
@@ -1009,6 +1011,12 @@ class _ActivityPageState extends State<ActivityPage> {
                     label: Text(_loadingMore ? 'Loading older activity…' : 'Load older activity'),
                   ),
                 ),
+              ),
+            if (_loadMoreError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(_loadMoreError!, textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
               ),
             if (!_hasMore && _events.isNotEmpty)
               const Padding(
