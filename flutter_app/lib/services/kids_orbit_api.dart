@@ -119,6 +119,66 @@ class KidsOrbitPairing {
     await _storage.delete(key: _pendingExpiryKey);
   }
 
+  static Future<Map> _deviceRequest(
+    String path, {
+    String method = 'GET',
+    Map<String, dynamic>? body,
+  }) async {
+    final token = await _storage.read(key: _deviceTokenKey);
+    if (token == null || token.isEmpty) {
+      throw const HttpException('This child device is not paired.');
+    }
+    final client = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final request = await client.openUrl(method, Uri.parse('$kidsOrbitApiBase$path'));
+      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      request.headers.set('X-Device-Token', token);
+      if (body != null) {
+        request.headers.contentType = ContentType.json;
+        final payload = jsonEncode(body);
+        request.contentLength = utf8.encode(payload).length;
+        request.write(payload);
+      }
+      final response = await request.close().timeout(const Duration(seconds: 25));
+      final raw = await response.transform(utf8.decoder).join();
+      final decoded = raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
+      if (decoded is! Map) throw const HttpException('Unexpected device response.');
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw HttpException(decoded['error']?.toString() ?? 'Device request failed.');
+      }
+      return decoded;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  /// Long-polls the authenticated device command queue. This only receives
+  /// commands; platform handlers must still enforce Android user approval.
+  static Future<List<Map<String, dynamic>>> pollCommands({int waitSeconds = 15}) async {
+    final wait = waitSeconds.clamp(0, 20);
+    final result = await _deviceRequest('/v1/devices/commands?wait=$wait');
+    final commands = result['commands'];
+    if (commands is! List) return const [];
+    return commands.whereType<Map>().map((item) =>
+      Map<String, dynamic>.from(item)).toList(growable: false);
+  }
+
+  static Future<void> reportCommandResult({
+    required String commandId,
+    required bool success,
+    String? detail,
+  }) async {
+    await _deviceRequest('/v1/devices/commands/result',
+      method: 'POST',
+      body: {
+        'commandId': commandId,
+        'status': success ? 'done' : 'failed',
+        if (detail != null) 'detail': {'message': detail},
+      },
+    );
+  }
+
   static Future<bool> isPaired() async =>
       (await _storage.read(key: _deviceTokenKey))?.isNotEmpty == true;
 
@@ -305,6 +365,38 @@ class KidsOrbitApi {
         .whereType<Map>()
         .map(ParentDevice.fromJson)
         .toList(growable: false);
+  }
+
+  /// Queues a supported action for a device owned by the signed-in parent.
+  /// The gateway must expose POST /v1/parent/commands and verify ownership.
+  static Future<String> sendCommand({
+    required String deviceId,
+    required String kind,
+    Map<String, dynamic>? args,
+  }) async {
+    const allowedKinds = {
+      'RING', 'LOCATE_NOW', 'SYNC_NOW',
+      'START_SCREEN_SHARE', 'STOP_SCREEN_SHARE',
+      'START_CAMERA', 'SWITCH_CAMERA', 'STOP_CAMERA',
+      'START_AUDIO', 'STOP_AUDIO',
+    };
+    if (deviceId.trim().isEmpty || !allowedKinds.contains(kind)) {
+      throw const HttpException('Invalid device or unsupported command.');
+    }
+    final result = await _parentRequest(
+      '/v1/parent/commands',
+      method: 'POST',
+      body: {
+        'deviceId': deviceId,
+        'kind': kind,
+        if (args != null) 'args': args,
+      },
+    );
+    final id = result['id'];
+    if (id is! String || id.isEmpty) {
+      throw const HttpException('The server did not confirm the command.');
+    }
+    return id;
   }
 
 
