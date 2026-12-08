@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/services.dart';
 
 const _pageBackground = Color(0xFF081426);
 const _panelBackground = Color(0xFF12243D);
 const _success = Color(0xFF36D6B0);
+const _notificationAccessChannel = MethodChannel('kids_orbit/notification_access');
 
 class PermissionSetupPage extends StatefulWidget {
   const PermissionSetupPage({super.key});
@@ -45,6 +47,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
   bool _requesting = false;
   bool _complete = false;
   bool _proceeded = false;
+  bool _notificationAccessGranted = false;
   String? _message;
 
   @override
@@ -67,13 +70,24 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
 
   Future<void> _refreshStatuses() async {
     final statuses = await Future.wait(_items.map((item) => item.permission.status));
+    var notificationAccess = false;
+    try {
+      notificationAccess =
+          await _notificationAccessChannel.invokeMethod<bool>('isEnabled') ?? false;
+    } on PlatformException {
+      notificationAccess = false;
+    } on MissingPluginException {
+      notificationAccess = false;
+    }
     if (!mounted) return;
     setState(() {
       for (var i = 0; i < _items.length; i++) {
         _items[i].status = statuses[i];
       }
+      _notificationAccessGranted = notificationAccess;
       _loading = false;
-      _complete = _items.every((item) => item.status?.isGranted == true);
+      _complete = _items.every((item) => item.status?.isGranted == true) &&
+          _notificationAccessGranted;
     });
   }
 
@@ -104,6 +118,16 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
 
   Future<void> _openSettings() async {
     await openAppSettings();
+  }
+
+  Future<void> _openNotificationAccessSettings() async {
+    try {
+      await _notificationAccessChannel.invokeMethod<void>('openSettings');
+    } on PlatformException catch (error) {
+      if (mounted) setState(() => _message = 'Could not open Notification Access settings: ${error.message}');
+    } on MissingPluginException {
+      if (mounted) setState(() => _message = 'Notification Access is available in the Android Kids build.');
+    }
   }
 
   @override
@@ -145,6 +169,11 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
                 title: Text(item.title),
                 subtitle: const Text('Allowed'),
               ),
+            ListTile(
+              leading: const Icon(Icons.check_circle_rounded, color: _success),
+              title: const Text('Notification Access'),
+              subtitle: const Text('Enabled in Android settings'),
+            ),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: () => setState(() => _proceeded = false),
@@ -179,6 +208,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           ),
           const SizedBox(height: 22),
           for (final item in _items) _permissionCard(item),
+          _notificationAccessCard(),
           if (_message != null) ...[
             const SizedBox(height: 10),
             Text(_message!, style: const TextStyle(color: Color(0xFFFFC078), height: 1.4)),
@@ -231,7 +261,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
           ],
           const SizedBox(height: 14),
           const Text(
-            'Separate Android access is still required to read notification previews from other apps. That special access is not the same as allowing Kids Orbit to send notifications and will be handled as a separate, clearly explained setup step.',
+            'Notification Access is a powerful Android setting. If enabled, Android allows the app to receive notification content from apps you choose to monitor. This setup currently checks the access switch only; it does not yet forward SMS or WhatsApp message text to the Parent App.',
             style: TextStyle(color: Colors.white38, fontSize: 11, height: 1.45),
           ),
           const SizedBox(height: 12),
@@ -239,6 +269,52 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
             onPressed: _openSettings,
             child: const Text('Manage Kids Orbit permissions in Android settings'),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _notificationAccessCard() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: _panelBackground,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _notificationAccessGranted ? _success.withOpacity(.65) : Colors.white12,
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.notifications_active_outlined,
+            color: _notificationAccessGranted ? _success : const Color(0xFF8EAEFF),
+            size: 26,
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Notification Access', style: TextStyle(fontWeight: FontWeight.bold)),
+                SizedBox(height: 4),
+                Text(
+                  'Open Android special access settings and explicitly enable Kids Orbit to read notification previews. You can turn this off anytime.',
+                  style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4),
+                ),
+                SizedBox(height: 8),
+              ],
+            ),
+          ),
+          if (_notificationAccessGranted)
+            const Icon(Icons.check_circle_rounded, color: _success)
+          else
+            TextButton(
+              onPressed: _requesting ? null : _openNotificationAccessSettings,
+              child: const Text('Open'),
+            ),
         ],
       ),
     );
