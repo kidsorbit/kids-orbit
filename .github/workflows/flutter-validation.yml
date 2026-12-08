@@ -102,6 +102,7 @@ jobs:
               "android.permission.CAMERA",
               "android.permission.RECORD_AUDIO",
               "android.permission.POST_NOTIFICATIONS",
+              "android.permission.PACKAGE_USAGE_STATS",
           ]
           missing = [
               f'    <uses-permission android:name="{permission}" />'
