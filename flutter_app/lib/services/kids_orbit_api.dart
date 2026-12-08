@@ -8,6 +8,9 @@ import 'package:uuid/uuid.dart';
 
 const kidsOrbitApiBase = 'https://kidsorbitapp.duckdns.org';
 
+int pendingPairingSeconds({required int expiresAtEpochMs, required int nowEpochMs}) =>
+    ((expiresAtEpochMs - nowEpochMs) / 1000).ceil().clamp(0, 600);
+
 class KidsOrbitPairingResult {
   final String deviceId;
   const KidsOrbitPairingResult(this.deviceId);
@@ -99,7 +102,10 @@ class KidsOrbitPairing {
       await clearPendingCode();
       return null;
     }
-    final remaining = ((expiry - DateTime.now().toUtc().millisecondsSinceEpoch) / 1000).ceil();
+    final remaining = pendingPairingSeconds(
+      expiresAtEpochMs: expiry,
+      nowEpochMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+    );
     if (remaining <= 0) {
       await clearPendingCode();
       return null;
