@@ -888,6 +888,10 @@ class _ActivityPageState extends State<ActivityPage> {
   }
 
   String _safeDetails(ParentActivityEvent event) {
+    if (event.type == 'NOTIFICATION') {
+      final packageName = event.payload['packageName']?.toString() ?? 'Unknown app';
+      return 'Notification posted by $packageName (content not shared)';
+    }
     if (event.type == 'APP_USAGE') {
       final apps = event.payload['apps'];
       if (apps is! List || apps.isEmpty) return 'No app usage entries in this period';
@@ -1384,6 +1388,11 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
   bool _sharingUsage = false;
   String? _usageStatus;
   static const MethodChannel _usageChannel = MethodChannel('kids_orbit/usage_access');
+  static const MethodChannel _notificationChannel = MethodChannel('kids_orbit/notification_access');
+  Timer? _notificationFlushTimer;
+  bool _notificationSharingEnabled = false;
+  bool _sharingNotifications = false;
+  String? _notificationStatus;
 
   @override
   void initState() {
@@ -1393,6 +1402,87 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
       if (mounted) setState(() => _commandStatus = value);
     });
     _worker.start();
+    _refreshNotificationPreference();
+    _notificationFlushTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => _flushNotificationMetadata(),
+    );
+  }
+
+  Future<void> _refreshNotificationPreference() async {
+    try {
+      final enabled = await _notificationChannel.invokeMethod<bool>('getCollectionEnabled') ?? false;
+      if (mounted) setState(() => _notificationSharingEnabled = enabled);
+      if (enabled) await _flushNotificationMetadata();
+    } catch (_) {
+      // The generated Android bridge may be unavailable on non-Android targets.
+    }
+  }
+
+  Future<void> _toggleNotificationSharing() async {
+    if (_sharingNotifications) return;
+    if (_notificationSharingEnabled) {
+      await _notificationChannel.invokeMethod<bool>('setCollectionEnabled', {'enabled': false});
+      if (mounted) setState(() {
+        _notificationSharingEnabled = false;
+        _notificationStatus = 'Notification metadata sharing is off.';
+      });
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Enable notification metadata sharing?'),
+        content: const Text('If enabled, Kids Orbit records only which app posted a notification and its timestamp. It never reads or sends notification titles, message text, OTPs, images or actions. You can turn this off at any time. Android will ask you to grant Notification Access in Settings.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Agree and continue')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _notificationChannel.invokeMethod<bool>('setCollectionEnabled', {'enabled': true});
+      final access = await _notificationChannel.invokeMethod<bool>('isEnabled') ?? false;
+      if (!access) {
+        await _notificationChannel.invokeMethod<void>('openSettings');
+        if (mounted) setState(() {
+          _notificationSharingEnabled = true;
+          _notificationStatus = 'Collection is opted in but paused until you enable Kids Orbit in Android Notification Access settings.';
+        });
+      } else {
+        if (mounted) setState(() {
+          _notificationSharingEnabled = true;
+          _notificationStatus = 'Metadata-only sharing is enabled.';
+        });
+        await _flushNotificationMetadata();
+      }
+    } on PlatformException catch (error) {
+      if (mounted) setState(() => _notificationStatus = 'Could not enable notification access: ${error.message ?? error.code}');
+    } on MissingPluginException {
+      if (mounted) setState(() => _notificationStatus = 'Notification bridge is not available in this Android build yet.');
+    }
+  }
+
+  Future<void> _flushNotificationMetadata() async {
+    if (!mounted || !_notificationSharingEnabled || _sharingNotifications) return;
+    _sharingNotifications = true;
+    try {
+      final access = await _notificationChannel.invokeMethod<bool>('isEnabled') ?? false;
+      if (!access) return;
+      final raw = await _notificationChannel.invokeMethod<String>('drainPending') ?? '[]';
+      final decoded = jsonDecode(raw);
+      if (decoded is! List || decoded.isEmpty) return;
+      final items = decoded.whereType<Map>()
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList(growable: false);
+      await KidsOrbitPairing.reportNotificationMetadata(items);
+      if (mounted) setState(() => _notificationStatus = 'Sent ${items.length} notification app record(s); content was not collected.');
+    } catch (error) {
+      if (mounted) setState(() => _notificationStatus = 'Notification metadata sync pending: $error');
+    } finally {
+      _sharingNotifications = false;
+    }
   }
 
   Future<void> _shareCurrentLocation() async {
@@ -1490,6 +1580,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _worker.start();
+      _refreshNotificationPreference();
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.detached) {
@@ -1502,6 +1593,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _worker.stop();
+    _notificationFlushTimer?.cancel();
     super.dispose();
   }
 
@@ -1589,6 +1681,27 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
                     if (_locationStatus != null) ...[
                       const SizedBox(height: 6),
                       Text(_locationStatus!, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.white12)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('Notification activity', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 5),
+                    const Text('Optional and off by default. When you agree and enable Android Notification Access, only the app identifier and notification time are shared. Message contents, OTPs and notification text are never read or sent.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: _sharingNotifications ? null : _toggleNotificationSharing,
+                      icon: Icon(_notificationSharingEnabled ? Icons.notifications_off_outlined : Icons.notifications_active_outlined),
+                      label: Text(_notificationSharingEnabled ? 'Turn notification sharing off' : 'Enable metadata-only sharing'),
+                    ),
+                    if (_notificationStatus != null) ...[
+                      const SizedBox(height: 6),
+                      Text(_notificationStatus!, style: const TextStyle(color: Colors.white70, fontSize: 11)),
                     ],
                   ]),
                 ),
