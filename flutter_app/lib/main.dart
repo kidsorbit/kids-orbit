@@ -1478,7 +1478,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
           .map((item) => Map<String, dynamic>.from(item))
           .toList(growable: false);
       await KidsOrbitPairing.reportNotificationMetadata(items);
-      await _notificationChannel.invokeMethod<void>('clearPending');
+      await _notificationChannel.invokeMethod<void>('clearPending', {'count': items.length});
       if (mounted) setState(() => _notificationStatus = 'Sent ${items.length} notification app record(s); content was not collected.');
     } catch (error) {
       if (mounted) setState(() => _notificationStatus = 'Notification metadata sync pending: $error');
