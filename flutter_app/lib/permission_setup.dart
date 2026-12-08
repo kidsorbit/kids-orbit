@@ -7,6 +7,13 @@ const _panelBackground = Color(0xFF12243D);
 const _success = Color(0xFF36D6B0);
 const _notificationAccessChannel = MethodChannel('kids_orbit/notification_access');
 
+/// Shared completion rule used by the UI and unit tests.
+bool arePermissionsComplete(
+  Iterable<bool> permissionGranted,
+  bool notificationAccessGranted,
+) =>
+    permissionGranted.every((granted) => granted) && notificationAccessGranted;
+
 class PermissionSetupPage extends StatefulWidget {
   const PermissionSetupPage({super.key});
 
@@ -92,8 +99,14 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       }
       _notificationAccessGranted = notificationAccess;
       _loading = false;
-      _complete = _items.every((item) => item.status?.isGranted == true) &&
-          _notificationAccessGranted;
+      _complete = arePermissionsComplete(
+        _items.map((item) => item.status?.isGranted == true),
+        _notificationAccessGranted,
+      );
+      if (!_complete) {
+        _proceeded = false;
+        _message = 'A permission is no longer enabled. Review the list before continuing.';
+      }
     });
   }
 
@@ -104,12 +117,21 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       _message = null;
     });
     try {
+      if (item.permission == Permission.locationAlways &&
+          !(await Permission.locationWhenInUse.isGranted)) {
+        if (mounted) {
+          setState(() => _message = 'Allow Location first. Android requires foreground location before background location.');
+        }
+        return;
+      }
       final result = await item.permission.request();
       if (!mounted) return;
       setState(() {
         item.status = result;
-        _complete = _items.every((entry) => entry.status?.isGranted == true) &&
-            _notificationAccessGranted;
+        _complete = arePermissionsComplete(
+          _items.map((entry) => entry.status?.isGranted == true),
+          _notificationAccessGranted,
+        );
         if (result.isPermanentlyDenied || result.isRestricted) {
           _message = '${item.title}: Android is blocking the request. Open app settings if you want to change it.';
         } else if (!result.isGranted) {
@@ -172,14 +194,20 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
             const SizedBox(height: 22),
             for (final item in _items)
               ListTile(
-                leading: const Icon(Icons.check_circle_rounded, color: _success),
+                leading: Icon(
+                  item.status?.isGranted == true ? Icons.check_circle_rounded : Icons.cancel_outlined,
+                  color: item.status?.isGranted == true ? _success : Colors.orangeAccent,
+                ),
                 title: Text(item.title),
-                subtitle: const Text('Allowed'),
+                subtitle: Text(item.status?.isGranted == true ? 'Allowed' : 'Not allowed'),
               ),
             ListTile(
-              leading: const Icon(Icons.check_circle_rounded, color: _success),
+              leading: Icon(
+                _notificationAccessGranted ? Icons.check_circle_rounded : Icons.cancel_outlined,
+                color: _notificationAccessGranted ? _success : Colors.orangeAccent,
+              ),
               title: const Text('Notification Access'),
-              subtitle: const Text('Enabled in Android settings'),
+              subtitle: Text(_notificationAccessGranted ? 'Enabled in Android settings' : 'Not enabled'),
             ),
             const SizedBox(height: 12),
             OutlinedButton(
