@@ -364,6 +364,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  ParentDevice? get selectedChild {
+    for (final device in devices) {
+      if (device.deviceId == selectedChildId) return device;
+    }
+    return devices.isEmpty ? null : devices.first;
+  }
+
   Future<void> connectDevice() async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen()));
     await refreshDevices();
@@ -485,11 +492,11 @@ class _HomePageState extends State<HomePage> {
             mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
             children: const [
               FeatureTile(icon: Icons.location_on_rounded, title: 'Location', subtitle: 'Device not paired', color: Color(0xFF4D9CFF), detail: 'Location sharing will require location permission and clear disclosure on the child device.'),
-              FeatureTile(icon: Icons.notifications_active_rounded, title: 'Notifications', subtitle: 'Not connected', color: Color(0xFFFFB45C), detail: 'Notification sharing requires the child to enable Android notification access in system settings.'),
-              FeatureTile(icon: Icons.apps_rounded, title: 'App activity', subtitle: 'Not connected', color: mint, detail: 'App activity depends on Android usage-access permission and will be disclosed during setup.'),
-              FeatureTile(icon: Icons.volume_up_rounded, title: 'Ring device', subtitle: 'Not connected', color: Color(0xFFFF7D91), detail: 'A paired device can be asked to play an audible find-my-phone alert.'),
-              FeatureTile(icon: Icons.folder_rounded, title: 'File sharing', subtitle: 'Not connected', color: Color(0xFF66C8D8), detail: 'File transfer will use an explicit file picker and user-selected files.'),
-              FeatureTile(icon: Icons.shield_outlined, title: 'Safety rules', subtitle: 'Not configured', color: Color(0xFFB49BFF), detail: 'Family rules and schedules will be configured with clear notices on the child device.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.notifications_active_rounded, title: 'Notifications', subtitle: 'Not connected', color: Color(0xFFFFB45C), detail: 'Notification sharing requires the child to enable Android notification access in system settings.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.apps_rounded, title: 'App activity', subtitle: 'Not connected', color: mint, detail: 'App activity depends on Android usage-access permission and will be disclosed during setup.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.volume_up_rounded, title: 'Ring device', subtitle: 'Not connected', color: Color(0xFFFF7D91), detail: 'A paired device can be asked to play an audible find-my-phone alert.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.folder_rounded, title: 'File sharing', subtitle: 'Not connected', color: Color(0xFF66C8D8), detail: 'File transfer will use an explicit file picker and user-selected files.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.shield_outlined, title: 'Safety rules', subtitle: 'Not configured', color: Color(0xFFB49BFF), detail: 'Family rules and schedules will be configured with clear notices on the child device.'),
             ],
           ),
           const SizedBox(height: 22),
@@ -534,7 +541,8 @@ class FeatureTile extends StatelessWidget {
   final String subtitle;
   final Color color;
   final String detail;
-  const FeatureTile({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.detail});
+  final String? deviceLabel;
+  const FeatureTile({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.detail, this.deviceLabel});
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -551,7 +559,9 @@ class FeatureTile extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(detail, style: const TextStyle(color: Colors.white70, height: 1.5)),
                 const SizedBox(height: 14),
-                const Text('Status: feature interface only. Secure pairing and service integration are not connected yet.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4)),
+                Text(deviceLabel == null ? 'No child selected. Pair a child phone first.' : 'Selected child: $deviceLabel', style: const TextStyle(color: Colors.white54, fontSize: 11, height: 1.4)),
+                const SizedBox(height: 6),
+                const Text('Status: control service is not connected yet. This button does not start monitoring.', style: TextStyle(color: Colors.white54, fontSize: 11, height: 1.4)),
               ]),
             ),
           ),
