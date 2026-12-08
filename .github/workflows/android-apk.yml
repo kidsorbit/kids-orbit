@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - feature/transparent-permission-setup
+      - feature/child-dashboard-permission-flow
     paths:
       - .github/workflows/android-apk.yml
       - flutter_app/**
@@ -30,6 +31,59 @@ jobs:
       - name: Generate Android platform files
         working-directory: flutter_app
         run: flutter create --platforms=android --project-name kids_orbit .
+
+      - name: Install Kids Orbit blue and gold app identity
+        working-directory: flutter_app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          res = Path("android/app/src/main/res")
+          (res / "drawable").mkdir(parents=True, exist_ok=True)
+          (res / "mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          (res / "mipmap").mkdir(parents=True, exist_ok=True)
+
+          # Native vector shield mark: royal-blue shield, gold family and orbit.
+          vector = """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="256dp" android:height="256dp"
+              android:viewportWidth="256" android:viewportHeight="256">
+              <path android:fillColor="#061B4B" android:pathData="M128,8 C171,8 212,23 239,45 L232,145 C226,195 185,231 128,248 C71,231 30,195 24,145 L17,45 C44,23 85,8 128,8 Z"/>
+              <path android:strokeColor="#08B9FF" android:strokeWidth="5" android:fillColor="#082C78" android:pathData="M128,14 C169,14 206,28 232,49 L225,143 C219,188 182,222 128,240 C74,222 37,188 31,143 L24,49 C50,28 87,14 128,14 Z"/>
+              <path android:strokeColor="#FFD65A" android:strokeWidth="8" android:strokeLineJoin="round" android:fillColor="#071B49" android:pathData="M128,42 L207,76 L201,151 C196,185 167,208 128,224 C89,208 60,185 55,151 L49,76 Z"/>
+              <path android:fillColor="#FFD65A" android:pathData="M90,93 a18,18 0,1 0,36 0 a18,18 0,1 0,-36 0 M143,97 a17,17 0,1 0,34 0 a17,17 0,1 0,-34 0 M70,159 C72,135 88,122 108,122 C126,122 140,135 143,159 L143,173 L70,173 Z M132,161 C134,139 148,128 165,128 C184,128 198,140 200,161 L200,174 L132,174 Z"/>
+              <path android:fillColor="#FFB72B" android:pathData="M94,177 a13,13 0,1 0,26 0 a13,13 0,1 0,-26 0 M143,180 a12,12 0,1 0,24 0 a12,12 0,1 0,-24 0 M78,211 C80,192 91,184 107,184 C123,184 134,193 136,211 Z M133,211 C135,194 145,187 157,187 C172,187 183,195 185,211 Z"/>
+              <path android:strokeColor="#FFD65A" android:strokeWidth="8" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M15,187 C52,240 179,223 237,111"/>
+              <path android:fillColor="#FFD65A" android:pathData="M219,31 L226,49 L245,55 L226,62 L219,81 L212,62 L193,55 L212,49 Z"/>
+          </vector>"""
+          (res / "drawable/kids_orbit_shield.xml").write_text(vector)
+
+          adaptive = """<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/kids_orbit_icon_background"/>
+              <foreground android:drawable="@drawable/kids_orbit_shield"/>
+          </adaptive-icon>"""
+          (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
+          (res / "mipmap/ic_launcher.xml").write_text(
+              '<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/kids_orbit_shield" />'
+          )
+
+          colors = res / "values/colors.xml"
+          color_text = colors.read_text() if colors.exists() else '<resources>\\n</resources>\\n'
+          if "kids_orbit_icon_background" not in color_text:
+              color_text = color_text.replace("</resources>", '    <color name="kids_orbit_icon_background">#041638</color>\\n</resources>')
+          colors.write_text(color_text)
+
+          launch = """<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item><shape android:shape="rectangle"><solid android:color="#041638"/></shape></item>
+              <item android:drawable="@drawable/kids_orbit_shield" android:gravity="center"/>
+          </layer-list>"""
+          (res / "drawable/launch_background.xml").write_text(launch)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          m = manifest.read_text()
+          m = re.sub(r'android:icon="@mipmap/ic_launcher"', 'android:icon="@mipmap/ic_launcher"', m)
+          manifest.write_text(m)
+          PY
 
       - name: Configure separate Parent and Kids Android apps
         working-directory: flutter_app
