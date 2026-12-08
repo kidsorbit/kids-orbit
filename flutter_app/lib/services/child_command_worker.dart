@@ -21,6 +21,7 @@ class ChildCommandWorker {
     if (_running) return;
     _running = true;
     onStatus('Kids Orbit is active. Parent commands are checked while this app is open.');
+    unawaited(_reportAppState('foreground'));
     _poll();
     _sendHeartbeat();
     _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
@@ -31,11 +32,26 @@ class ChildCommandWorker {
   }
 
   void stop() {
+    // Best-effort only: Android may suspend the app immediately after pause.
+    unawaited(_reportAppState('background', reportFailure: false));
     _running = false;
     _timer?.cancel();
     _timer = null;
     _heartbeatTimer?.cancel();
     _heartbeatTimer = null;
+  }
+
+  Future<void> _reportAppState(
+    String state, {
+    bool reportFailure = true,
+  }) async {
+    try {
+      await KidsOrbitPairing.reportAppState(state);
+    } catch (error) {
+      if (reportFailure && _running) {
+        onStatus('Activity status sync unavailable: $error');
+      }
+    }
   }
 
   Future<void> _sendHeartbeat() async {
