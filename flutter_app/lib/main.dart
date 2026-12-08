@@ -1434,7 +1434,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         title: Text(title),
-        content: Text('$purpose\\n\\nYou can decline. Nothing starts unless you choose Allow. Camera, microphone and screen sharing are not currently implemented, so even if you allow this request, no capture will start.'),
+        content: Text('$purpose\n\nYou can decline. Nothing starts unless you choose Allow. Camera, microphone and screen sharing are not currently implemented, so even if you allow this request, no capture will start.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
