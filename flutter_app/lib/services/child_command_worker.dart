@@ -8,9 +8,14 @@ import 'kids_orbit_api.dart';
 /// location or screen capture. Those require a dedicated, visible,
 /// user-approved Android session handler.
 class ChildCommandWorker {
-  ChildCommandWorker({required this.onStatus});
+  ChildCommandWorker({required this.onStatus, required this.onSessionRequest});
 
   final void Function(String status) onStatus;
+  final Future<bool> Function(String kind) onSessionRequest;
+
+  static const _sessionRequestKinds = <String>{
+    'START_CAMERA', 'SWITCH_CAMERA', 'START_AUDIO', 'START_SCREEN_SHARE',
+  };
   Timer? _timer;
   Timer? _heartbeatTimer;
   bool _running = false;
@@ -95,13 +100,32 @@ class ChildCommandWorker {
             );
             onStatus('Could not play parent ring request.');
           }
+        } else if (_sessionRequestKinds.contains(kind)) {
+          // Parent requests never activate a sensor. The child must make an
+          // explicit choice in a visible dialog on this device.
+          var approved = false;
+          try {
+            approved = await onSessionRequest(kind);
+          } catch (error) {
+            onStatus('Could not show the session approval request: $error');
+          }
+          await KidsOrbitPairing.reportCommandResult(
+            commandId: id,
+            success: false,
+            detail: approved
+                ? 'Child approved the request, but the visible Android capture/session handler is not implemented yet. No camera, microphone or screen capture was started.'
+                : 'Child declined the request or the approval screen was unavailable. No sensor was activated.',
+          );
+          onStatus(approved
+              ? 'Request approved, but session is not available yet; no capture started.'
+              : 'Request declined or unavailable; no capture started.');
         } else {
           await KidsOrbitPairing.reportCommandResult(
             commandId: id,
             success: false,
             detail: kind == 'SYNC_NOW'
                 ? 'A full device sync handler is not implemented yet.'
-                : 'This command is not enabled. Camera, microphone, location and screen sharing require a separate visible Android approval flow.',
+                : 'This command is not enabled. No device sensor was activated.',
           );
           onStatus('Command safely rejected until its handler is ready: $kind.');
         }
