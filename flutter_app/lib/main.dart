@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'services/kids_orbit_api.dart';
 
@@ -475,26 +477,66 @@ class FeatureTile extends StatelessWidget {
       );
 }
 
-class DevicesPage extends StatelessWidget {
+class DevicesPage extends StatefulWidget {
   const DevicesPage({super.key});
   @override
+  State<DevicesPage> createState() => _DevicesPageState();
+}
+class _DevicesPageState extends State<DevicesPage> {
+  List<ParentDevice> devices = const [];
+  bool loading = true;
+  String? error;
+  @override
+  void initState() { super.initState(); refresh(); }
+  Future<void> refresh() async {
+    if (mounted) setState(() { loading = true; error = null; });
+    try {
+      final result = await KidsOrbitApi.getParentDevices();
+      if (!mounted) return;
+      setState(() { devices = result; loading = false; });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() { loading = false; error = e.toString().replaceFirst('HttpException: ', ''); });
+    }
+  }
+  @override
   Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-        const BrandHeader(),
-        const SizedBox(height: 28),
-        const Text('Devices', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 8),
-        const Text('Manage phones connected to your family account.', style: TextStyle(color: Colors.white60)),
-        const SizedBox(height: 22),
-        Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white10)), child: const Column(children: [
-          Icon(Icons.phonelink_off_rounded, size: 48, color: Colors.white38),
-          SizedBox(height: 12),
-          Text('No child device connected', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-          SizedBox(height: 6),
-          Text('Your paired devices will appear here with their connection and permission status.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
-        ])),
-        const SizedBox(height: 16),
-        FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen())), icon: const Icon(Icons.add), label: const Text('Connect a child device')),
-      ]);
+    const BrandHeader(), const SizedBox(height: 28),
+    Row(children: [
+      const Expanded(child: Text('Devices', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800))),
+      IconButton(onPressed: loading ? null : refresh, icon: const Icon(Icons.refresh_rounded)),
+    ]),
+    const SizedBox(height: 8),
+    const Text('Devices linked to your family account.', style: TextStyle(color: Colors.white60)),
+    const SizedBox(height: 22),
+    if (loading)
+      const Center(child: Padding(padding: EdgeInsets.all(28), child: CircularProgressIndicator()))
+    else if (error != null)
+      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)), child: Column(children: [
+        const Icon(Icons.cloud_off_rounded, color: Colors.orangeAccent, size: 36), const SizedBox(height: 10),
+        Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+        TextButton(onPressed: refresh, child: const Text('Try again')),
+      ]))
+    else if (devices.isEmpty)
+      Container(padding: const EdgeInsets.all(20), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Colors.white10)), child: const Column(children: [
+        Icon(Icons.phonelink_off_rounded, size: 48, color: Colors.white38), SizedBox(height: 12),
+        Text('No child device connected', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)), SizedBox(height: 6),
+        Text('When a child phone completes pairing, it will appear here.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.4)),
+      ]))
+    else
+      ...devices.map((device) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18), border: Border.all(color: mint.withOpacity(.25))),
+        child: ListTile(
+          leading: const CircleAvatar(backgroundColor: Color(0x2236D6B0), child: Icon(Icons.phone_android_rounded, color: mint)),
+          title: Text(device.deviceLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: const Text('Linked', style: TextStyle(color: mint, fontSize: 12)),
+          trailing: const Icon(Icons.check_circle_rounded, color: mint),
+        ),
+      )),
+    const SizedBox(height: 16),
+    FilledButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen())).then((_) => refresh()), icon: const Icon(Icons.add), label: const Text('Connect a child device')),
+  ]);
 }
 
 class ActivityPage extends StatelessWidget {
@@ -571,17 +613,37 @@ class _ParentPairingScreenState extends State<ParentPairingScreen> {
   final label = TextEditingController(text: 'Child phone');
   ParentPairingCode? pairing;
   bool loading = false;
+  bool linked = false;
   String? error;
-
+  Timer? _pollTimer;
+  Set<String> _existingDeviceIds = {};
   @override
-  void dispose() { label.dispose(); super.dispose(); }
+  void dispose() { _pollTimer?.cancel(); label.dispose(); super.dispose(); }
+
+  Future<void> _checkForLinkedDevice() async {
+    if (!mounted || linked || pairing == null) return;
+    try {
+      final current = await KidsOrbitApi.getParentDevices();
+      final added = current.where((d) => !_existingDeviceIds.contains(d.deviceId));
+      if (added.any((d) => d.deviceLabel == label.text.trim()) && mounted) {
+        _pollTimer?.cancel();
+        setState(() => linked = true);
+      }
+    } catch (_) {
+      // Retry after temporary network failures.
+    }
+  }
 
   Future<void> generate() async {
-    setState(() { loading = true; error = null; pairing = null; });
+    setState(() { loading = true; error = null; pairing = null; linked = false; });
+    _pollTimer?.cancel();
     try {
+      final existing = await KidsOrbitApi.getParentDevices();
+      _existingDeviceIds = existing.map((d) => d.deviceId).toSet();
       final result = await KidsOrbitApi.createParentPairingCode(childLabel: label.text);
       if (!mounted) return;
       setState(() { pairing = result; loading = false; });
+      _pollTimer = Timer.periodic(const Duration(seconds: 2), (_) => _checkForLinkedDevice());
     } catch (e) {
       if (!mounted) return;
       setState(() { loading = false; error = e.toString().replaceFirst('HttpException: ', ''); });
@@ -589,42 +651,52 @@ class _ParentPairingScreenState extends State<ParentPairingScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Connect a child device')),
-    body: ListView(padding: const EdgeInsets.all(22), children: [
-      const Icon(Icons.qr_code_2_rounded, size: 66, color: Color(0xFF8EAEFF)),
-      const SizedBox(height: 16),
-      const Text('Create a pairing code', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 8),
-      const Text('Generate a one-time code, then enter it on the child phone. The code expires after 10 minutes and can only pair one device.', style: TextStyle(color: Colors.white60, height: 1.5)),
-      const SizedBox(height: 22),
-      TextField(controller: label, decoration: const InputDecoration(labelText: 'Child device name')),
-      const SizedBox(height: 16),
-      FilledButton.icon(
-        onPressed: loading ? null : generate,
-        icon: const Icon(Icons.vpn_key_rounded),
-        label: Text(loading ? 'Generating…' : 'Generate 10-minute code'),
-      ),
-      if (error != null) ...[
-        const SizedBox(height: 14),
-        Text(error!, style: const TextStyle(color: Color(0xFFFF8B8B))),
-      ],
-      if (pairing != null) ...[
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: mint.withOpacity(.4))),
-          child: Column(children: [
+  Widget build(BuildContext context) {
+    if (linked) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Device connected')),
+        body: Center(child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.check_circle_rounded, color: mint, size: 82),
+            const SizedBox(height: 18),
+            const Text('Child device linked successfully!', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            Text(label.text.trim() + ' is now connected to this parent account.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white60, height: 1.5)),
+            const SizedBox(height: 24),
+            SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: () => Navigator.pop(context, true), icon: const Icon(Icons.check_rounded), label: const Text('Done'))),
+          ]),
+        )),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: const Text('Connect a child device')),
+      body: ListView(padding: const EdgeInsets.all(22), children: [
+        const Icon(Icons.qr_code_2_rounded, size: 66, color: Color(0xFF8EAEFF)),
+        const SizedBox(height: 16),
+        const Text('Create a pairing code', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        const Text('Generate a one-time code, then enter it on the child phone. The code expires after 10 minutes and can only pair one device.', style: TextStyle(color: Colors.white60, height: 1.5)),
+        const SizedBox(height: 22),
+        TextField(controller: label, decoration: const InputDecoration(labelText: 'Child device name')),
+        const SizedBox(height: 16),
+        FilledButton.icon(onPressed: loading ? null : generate, icon: const Icon(Icons.vpn_key_rounded), label: Text(loading ? 'Generating…' : 'Generate 10-minute code')),
+        if (error != null) ...[
+          const SizedBox(height: 14), Text(error!, style: const TextStyle(color: Color(0xFFFF8B8B))),
+        ],
+        if (pairing != null) ...[
+          const SizedBox(height: 24),
+          Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: mint.withOpacity(.4))), child: Column(children: [
             const Text('ONE-TIME PAIRING CODE', style: TextStyle(color: Colors.white60, letterSpacing: 1.4, fontSize: 10)),
             const SizedBox(height: 12),
             SelectableText(pairing!.code, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: 9, color: mint)),
             const SizedBox(height: 10),
-            const Text('Keep this code private. Share it only with the child device you are pairing.', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 11)),
-          ]),
-        ),
-      ],
-    ]),
-  );
+            const Text('Waiting for the child phone to finish pairing…', textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, fontSize: 11)),
+          ])),
+        ],
+      ]),
+    );
+  }
 }
 
 class ChildSetup extends StatefulWidget {
