@@ -511,10 +511,20 @@ class BrandHeader extends StatelessWidget {
   const BrandHeader({super.key});
   @override
   Widget build(BuildContext context) => Row(children: [
-        Container(width: 44, height: 44, decoration: BoxDecoration(color: blue.withOpacity(.18), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.shield_moon_rounded, color: Color(0xFF8EAEFF), size: 27)),
+        Container(
+          width: 48, height: 48,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFF6F35E8), Color(0xFF251064)]),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0x66FFD45A)),
+            boxShadow: const [BoxShadow(color: Color(0x333F19A7), blurRadius: 14, offset: Offset(0, 5))],
+          ),
+          child: const Icon(Icons.shield_rounded, color: Color(0xFFFFD45A), size: 29),
+        ),
         const SizedBox(width: 12),
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('KIDS ORBIT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 16)),
+          Text('KIDS ORBIT', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 16, color: Color(0xFFFFE8A0))),
           Text('Family control center', style: TextStyle(color: Colors.white54, fontSize: 11)),
         ])),
         IconButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ActivityPage())), icon: const Icon(Icons.notifications_none_rounded)),
@@ -568,7 +578,13 @@ class FeatureTile extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(19), border: Border.all(color: Colors.white.withOpacity(.06))),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+              colors: [Color(0xFF24145A), Color(0xFF121D3B)]),
+            borderRadius: BorderRadius.circular(19),
+            border: Border.all(color: const Color(0x22FFD45A)),
+            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 14, offset: Offset(0, 6))],
+          ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Container(width: 38, height: 38, decoration: BoxDecoration(color: color.withOpacity(.14), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 21)),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -744,10 +760,23 @@ class SettingsPage extends StatelessWidget {
         const SizedBox(height: 28),
         const Text('Settings', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
         const SizedBox(height: 18),
-        _setting(Icons.person_outline, 'Parent account', 'Account sign-in integration pending'),
+        _setting(Icons.person_outline, 'Parent account', 'Signed-in family account'),
         _setting(Icons.lock_outline, 'Privacy & permissions', 'Review how device permissions are used'),
         _setting(Icons.notifications_none, 'Alerts', 'Notification preferences integration pending'),
         _setting(Icons.help_outline, 'Help & support', 'Kids Orbit setup and support'),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () async {
+            await KidsOrbitApi.parentSignOut();
+            if (!context.mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const ParentSignInScreen()),
+              (route) => false,
+            );
+          },
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Sign out of parent account'),
+        ),
         const SizedBox(height: 18),
         const PrivacyCard(),
         const SizedBox(height: 20),
