@@ -324,8 +324,45 @@ class _ParentShellState extends State<ParentShell> {
   }
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  List<ParentDevice> devices = const [];
+  bool devicesLoading = true;
+  String? devicesError;
+
+  @override
+  void initState() {
+    super.initState();
+    refreshDevices();
+  }
+
+  Future<void> refreshDevices() async {
+    try {
+      final result = await KidsOrbitApi.getParentDevices();
+      if (!mounted) return;
+      setState(() {
+        devices = result;
+        devicesLoading = false;
+        devicesError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        devicesLoading = false;
+        devicesError = e.toString().replaceFirst('HttpException: ', '');
+      });
+    }
+  }
+
+  Future<void> connectDevice() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen()));
+    await refreshDevices();
+  }
 
   @override
   Widget build(BuildContext context) => ListView(
@@ -351,24 +388,31 @@ class HomePage extends StatelessWidget {
               Row(children: [
                 const Icon(Icons.phone_iphone_rounded),
                 const SizedBox(width: 10),
-                const Expanded(child: Text('Child device', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
-                _status('NOT PAIRED', const Color(0xFFFFD18A)),
+                const Expanded(child: Text('Child devices', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                if (devicesLoading)
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                else
+                  _status(devices.isEmpty ? 'NOT PAIRED' : '${devices.length} PAIRED', devices.isEmpty ? const Color(0xFFFFD18A) : mint),
               ]),
               const SizedBox(height: 14),
-              const Text('Connect your child’s phone', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(devices.isEmpty ? 'Connect your child’s phone' : '${devices.length} child ${devices.length == 1 ? 'device' : 'devices'} connected',
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 5),
-              const Text('Pair a device to see its available family safety information here.', style: TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
+              Text(devicesError ?? (devices.isEmpty ? 'Pair a device to see its available family safety information here.' : devices.map((d) => d.deviceLabel).join(' • ')),
+                  style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.4)),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
                 height: 46,
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF17315A), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ParentPairingScreen())),
+                  onPressed: connectDevice,
                   icon: const Icon(Icons.add_link_rounded),
-                  label: const Text('Connect a device', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: Text(devices.isEmpty ? 'Connect a device' : 'Connect another device', style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
+              if (devicesError != null)
+                Align(alignment: Alignment.centerRight, child: TextButton(onPressed: refreshDevices, child: const Text('Retry status check'))),
             ]),
           ),
           const SizedBox(height: 22),
@@ -778,9 +822,8 @@ class _ChildSetupState extends State<ChildSetup> {
             const Text('This phone is now linked to your parent account. Its secure device token has been saved on this phone.',
                 textAlign: TextAlign.center, style: TextStyle(color: Colors.white60, height: 1.5)),
             const SizedBox(height: 26),
-            SizedBox(width: double.infinity, child: FilledButton.icon(
-              onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.check_rounded), label: const Text('Done'))),
+            const Text('Setup is complete. This phone is now connected. You can safely close the app.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white54, height: 1.5)),
           ]),
         )),
       );
