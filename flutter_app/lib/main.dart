@@ -409,7 +409,7 @@ class _HomePageState extends State<HomePage> {
                   IconButton(
                     tooltip: 'View selected child',
                     onPressed: () {
-                      final selected = devices.where((d) => d.deviceId == selectedChildId).firstOrNull;
+                      final selected = devices.firstWhere((d) => d.deviceId == selectedChildId, orElse: () => devices.first);
                       if (selected != null) {
                         Navigator.push(context, MaterialPageRoute(builder: (_) => ChildProfilePage(device: selected)));
                       }
@@ -567,6 +567,79 @@ class FeatureTile extends StatelessWidget {
               Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white54, fontSize: 9)),
             ]),
           ]),
+        ),
+      );
+}
+
+class ChildProfilePage extends StatelessWidget {
+  final ParentDevice device;
+  const ChildProfilePage({super.key, required this.device});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Child device')),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const SizedBox(height: 12),
+            const CircleAvatar(
+              radius: 42,
+              backgroundColor: Color(0x2236D6B0),
+              child: Icon(Icons.phone_android_rounded, color: mint, size: 42),
+            ),
+            const SizedBox(height: 16),
+            Text(device.deviceLabel,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            const Text('Paired to this parent account',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: mint)),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(18)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Device information', style: TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 10),
+                  SelectableText('Device ID: ${device.deviceId}',
+                      style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                  const SizedBox(height: 8),
+                  Text('Paired at: ${device.pairedAt ?? 'Not supplied by server'}',
+                      style: const TextStyle(color: Colors.white60, fontSize: 11)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            const Text('Available controls', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 10),
+            const Text(
+              'The device is paired, but live camera, microphone, screen sharing, location and activity services are not yet connected to the gateway. This page will not show fake live status.',
+              style: TextStyle(color: Colors.white60, height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Unlink device'),
+                  content: const Text(
+                    'The current gateway API does not yet provide a device-unlink endpoint. The device remains linked; no changes have been made.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+              icon: const Icon(Icons.link_off_rounded),
+              label: const Text('Unlink device'),
+            ),
+          ],
         ),
       );
 }
