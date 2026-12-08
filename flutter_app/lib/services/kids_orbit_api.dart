@@ -435,11 +435,16 @@ class KidsOrbitApi {
   static Future<Map<String, dynamic>> getParentActivity({
     required String deviceId,
     int limit = 50,
+    int? beforeTs,
   }) async {
     if (deviceId.trim().isEmpty) {
       throw const HttpException('A child device must be selected.');
     }
-    final path = '/v1/parent/events?deviceId=${Uri.encodeQueryComponent(deviceId)}&limit=${limit.clamp(1, 100)}';
+    final query = StringBuffer(
+      '/v1/parent/events?deviceId=${Uri.encodeQueryComponent(deviceId)}&limit=${limit.clamp(1, 100)}',
+    );
+    if (beforeTs != null) query.write('&beforeTs=$beforeTs');
+    final path = query.toString();
     final result = await _parentRequest(path);
     final rawEvents = result['events'];
     final events = rawEvents is List
