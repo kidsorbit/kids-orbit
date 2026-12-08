@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - feature/transparent-permission-setup
     paths:
       - .github/workflows/android-apk.yml
       - flutter_app/**
