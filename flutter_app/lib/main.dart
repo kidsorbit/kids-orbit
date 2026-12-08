@@ -769,7 +769,19 @@ class _ChildSetupState extends State<ChildSetup> {
 
   Future<void> _restoreExistingPairing() async {
     final savedPairing = await KidsOrbitPairing.isPaired();
-    if (mounted && savedPairing) setState(() => paired = true);
+    if (!mounted) return;
+    if (savedPairing) {
+      setState(() => paired = true);
+      return;
+    }
+    final pending = await KidsOrbitPairing.loadPendingCode();
+    if (!mounted || pending == null) return;
+    setState(() {
+      pairingCode = pending;
+      waiting = true;
+    });
+    _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) => checkApproval());
+    checkApproval();
   }
 
   @override
@@ -784,6 +796,7 @@ class _ChildSetupState extends State<ChildSetup> {
     _pollTimer?.cancel();
     try {
       final result = await KidsOrbitPairing.createCode(deviceLabel: labelController.text);
+      await KidsOrbitPairing.savePendingCode(result);
       if (!mounted) return;
       setState(() { pairingCode = result; creating = false; waiting = true; });
       _pollTimer = Timer.periodic(const Duration(seconds: 3), (_) => checkApproval());
@@ -809,9 +822,12 @@ class _ChildSetupState extends State<ChildSetup> {
       }
     } catch (e) {
       final message = e.toString().replaceFirst('HttpException: ', '');
-      if (message.contains('expired_code') && mounted) {
-        _pollTimer?.cancel();
-        setState(() { waiting = false; error = 'Pairing code expired. Generate a new code.'; });
+      if (message.contains('expired_code')) {
+        await KidsOrbitPairing.clearPendingCode();
+        if (mounted) {
+          _pollTimer?.cancel();
+          setState(() { waiting = false; error = 'Pairing code expired. Generate a new code.'; });
+        }
       }
     } finally {
       checking = false;
