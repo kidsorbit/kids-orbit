@@ -169,6 +169,39 @@ class KidsOrbitPairing {
     );
   }
 
+  /// Sends a single location fix only after an explicit user action.
+  static Future<void> reportLocation({
+    required double latitude,
+    required double longitude,
+    required double accuracyMeters,
+  }) async {
+    if (!latitude.isFinite || !longitude.isFinite ||
+        latitude < -90 || latitude > 90 ||
+        longitude < -180 || longitude > 180 ||
+        !accuracyMeters.isFinite || accuracyMeters < 0) {
+      throw ArgumentError('Invalid location coordinates or accuracy.');
+    }
+    final deviceId = await _deviceId();
+    await _deviceRequest('/v1/devices/events',
+      method: 'POST',
+      body: {
+        'deviceId': deviceId,
+        'events': [
+          {
+            'type': 'LOCATION',
+            'ts': DateTime.now().toUtc().millisecondsSinceEpoch,
+            'payload': {
+              'latitude': latitude,
+              'longitude': longitude,
+              'accuracyMeters': accuracyMeters,
+              'sharingMode': 'one_time_user_initiated',
+            },
+          },
+        ],
+      },
+    );
+  }
+
   /// Adds a minimal app-state event to the child's activity timeline.
   /// Only the app visibility state is sent; no private content is collected.
   static Future<void> reportAppState(String appState) async {
