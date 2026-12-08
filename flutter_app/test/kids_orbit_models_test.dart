@@ -81,6 +81,24 @@ void main() {
       expect(event.receivedAtMs, 0);
     });
 
+    test('parses metadata-only notification activity without content fields', () {
+      final event = ParentActivityEvent.fromJson({
+        'type': 'NOTIFICATION',
+        'ts': 1796745600000,
+        'payload': {
+          'packageName': 'com.example.chat',
+          'sharingMode': 'opt_in_metadata_only',
+        },
+        'receivedAt': 1796745601000,
+      });
+
+      expect(event.type, 'NOTIFICATION');
+      expect(event.payload['packageName'], 'com.example.chat');
+      expect(event.payload['sharingMode'], 'opt_in_metadata_only');
+      expect(event.payload.containsKey('text'), isFalse);
+      expect(event.payload.containsKey('message'), isFalse);
+    });
+
     test('parses privacy-minimal app usage summary entries', () {
       final event = ParentActivityEvent.fromJson({
         'type': 'APP_USAGE',
