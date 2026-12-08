@@ -32,6 +32,7 @@ class ChildCommandWorker {
   }
 
   void stop() {
+    if (!_running) return;
     // Best-effort only: Android may suspend the app immediately after pause.
     unawaited(_reportAppState('background', reportFailure: false));
     _running = false;
