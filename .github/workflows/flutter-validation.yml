@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/transparent-permission-setup
+      - feature/child-dashboard-permission-flow
     paths:
       - flutter_app/**
       - .github/workflows/flutter-validation.yml
