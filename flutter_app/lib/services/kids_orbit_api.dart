@@ -202,6 +202,37 @@ class KidsOrbitPairing {
     );
   }
 
+  /// Sends notification app identifiers and timestamps only after child opt-in.
+  /// Notification titles, bodies, message text, OTPs and images are never collected.
+  static Future<void> reportNotificationMetadata(List<Map<String, dynamic>> items) async {
+    if (items.length > 50) {
+      throw ArgumentError('At most 50 notification metadata entries may be sent at once.');
+    }
+    final events = <Map<String, dynamic>>[];
+    for (final item in items) {
+      final packageName = item['packageName'];
+      final postedAt = item['postedAt'];
+      if (packageName is! String || packageName.isEmpty || packageName.length > 255 ||
+          postedAt is! int || postedAt < 0) {
+        throw ArgumentError('Invalid notification metadata entry.');
+      }
+      events.add({
+        'type': 'NOTIFICATION',
+        'ts': postedAt,
+        'payload': {
+          'packageName': packageName,
+          'sharingMode': 'opt_in_metadata_only',
+        },
+      });
+    }
+    if (events.isEmpty) return;
+    final deviceId = await _deviceId();
+    await _deviceRequest('/v1/devices/events',
+      method: 'POST',
+      body: {'deviceId': deviceId, 'events': events},
+    );
+  }
+
   /// Reports a user-approved, one-time 24-hour foreground usage summary.
   /// Only package identifiers and aggregate durations are sent; no app content.
   static Future<void> reportAppUsageSummary(List<Map<String, dynamic>> apps) async {
