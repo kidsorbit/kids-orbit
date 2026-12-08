@@ -1,0 +1,51 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kids_orbit/services/kids_orbit_api.dart';
+
+void main() {
+  group('ChildPairingCode', () {
+    test('keeps the one-time code and expiry supplied by the server', () {
+      const code = ChildPairingCode(code: '482913', expiresInSeconds: 600);
+      expect(code.code, '482913');
+      expect(code.expiresInSeconds, 600);
+    });
+  });
+
+  group('ParentDevice.fromJson', () {
+    test('parses a linked device returned by the API', () {
+      final device = ParentDevice.fromJson({
+        'deviceId': 'child-123',
+        'deviceLabel': 'Child phone',
+        'pairedAt': '2026-12-08T12:00:00Z',
+      });
+
+      expect(device.deviceId, 'child-123');
+      expect(device.deviceLabel, 'Child phone');
+      expect(device.pairedAt, '2026-12-08T12:00:00Z');
+    });
+
+    test('uses a safe label when the API omits the device label', () {
+      final device = ParentDevice.fromJson({'deviceId': 'child-456'});
+
+      expect(device.deviceId, 'child-456');
+      expect(device.deviceLabel, 'Child device');
+      expect(device.pairedAt, isNull);
+    });
+  });
+
+  group('KidsOrbitHealth', () {
+    test('reports all services online only when both checks pass', () {
+      expect(
+        const KidsOrbitHealth(gatewayOnline: true, streamOnline: true).allOnline,
+        isTrue,
+      );
+      expect(
+        const KidsOrbitHealth(gatewayOnline: true, streamOnline: false).allOnline,
+        isFalse,
+      );
+      expect(
+        const KidsOrbitHealth(gatewayOnline: false, streamOnline: true).allOnline,
+        isFalse,
+      );
+    });
+  });
+}
