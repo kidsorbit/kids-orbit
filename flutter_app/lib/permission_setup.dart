@@ -32,12 +32,6 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
       icon: Icons.location_on_outlined,
     ),
     _PermissionItem(
-      title: 'Background location',
-      description: 'Android may require a separate system settings step after foreground location. Grant only if ongoing location sharing is enabled and understood.',
-      permission: Permission.locationAlways,
-      icon: Icons.my_location_outlined,
-    ),
-    _PermissionItem(
       title: 'Camera',
       description: 'Allow camera access for a clearly shown, user-approved camera session.',
       permission: Permission.camera,
