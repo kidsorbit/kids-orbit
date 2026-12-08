@@ -202,6 +202,50 @@ class KidsOrbitPairing {
     );
   }
 
+  /// Reports a user-approved, one-time 24-hour foreground usage summary.
+  /// Only package identifiers and aggregate durations are sent; no app content.
+  static Future<void> reportAppUsageSummary(List<Map<String, dynamic>> apps) async {
+    if (apps.length > 20) {
+      throw ArgumentError('Usage summary may contain at most 20 apps.');
+    }
+    final sanitized = <Map<String, dynamic>>[];
+    for (final app in apps) {
+      final packageName = app['packageName'];
+      final foregroundMs = app['foregroundMs'];
+      final lastUsedAt = app['lastUsedAt'];
+      if (packageName is! String || packageName.isEmpty || packageName.length > 255 ||
+          foregroundMs is! int || foregroundMs < 0 ||
+          lastUsedAt is! int || lastUsedAt < 0) {
+        throw ArgumentError('Invalid app usage summary entry.');
+      }
+      if (foregroundMs == 0) continue;
+      sanitized.add({
+        'packageName': packageName,
+        'foregroundMs': foregroundMs,
+        'lastUsedAt': lastUsedAt,
+      });
+    }
+    final deviceId = await _deviceId();
+    await _deviceRequest('/v1/devices/events',
+      method: 'POST',
+      body: {
+        'deviceId': deviceId,
+        'events': [
+          {
+            'type': 'APP_USAGE',
+            'ts': DateTime.now().toUtc().millisecondsSinceEpoch,
+            'payload': {
+              'periodHours': 24,
+              'appCount': sanitized.length,
+              'apps': sanitized,
+              'sharingMode': 'one_time_user_initiated',
+            },
+          },
+        ],
+      },
+    );
+  }
+
   /// Adds a minimal app-state event to the child's activity timeline.
   /// Only the app visibility state is sent; no private content is collected.
   static Future<void> reportAppState(String appState) async {
