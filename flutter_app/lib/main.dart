@@ -478,10 +478,10 @@ class _HomePageState extends State<HomePage> {
           GridView.count(
             crossAxisCount: 3, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: .92,
-            children: const [
-              FeatureTile(icon: Icons.camera_alt_rounded, title: 'Camera', subtitle: 'Permission required', color: Color(0xFF65B5FF), detail: 'Camera access can only begin after the child device grants Android camera permission and the session is clearly shown on that device.'),
-              FeatureTile(icon: Icons.mic_rounded, title: 'Microphone', subtitle: 'Permission required', color: Color(0xFF65B5FF), detail: 'Microphone access requires Android permission and a visible, active session on the child device.'),
-              FeatureTile(icon: Icons.screen_share_rounded, title: 'Screen Share', subtitle: 'Session approval', color: Color(0xFF9B8CFF), detail: 'Android screen sharing uses the system screen-capture consent prompt. The child can see and stop the session.'),
+            children: [
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.camera_alt_rounded, title: 'Camera', subtitle: 'Permission required', color: Color(0xFF65B5FF), detail: 'Camera access can only begin after the child device grants Android camera permission and the session is clearly shown on that device.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.mic_rounded, title: 'Microphone', subtitle: 'Permission required', color: Color(0xFF65B5FF), detail: 'Microphone access requires Android permission and a visible, active session on the child device.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.screen_share_rounded, title: 'Screen Share', subtitle: 'Session approval', color: Color(0xFF9B8CFF), detail: 'Android screen sharing uses the system screen-capture consent prompt. The child can see and stop the session.'),
             ],
           ),
           const SizedBox(height: 22),
@@ -490,8 +490,8 @@ class _HomePageState extends State<HomePage> {
           GridView.count(
             crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.35,
-            children: const [
-              FeatureTile(icon: Icons.location_on_rounded, title: 'Location', subtitle: 'Device not paired', color: Color(0xFF4D9CFF), detail: 'Location sharing will require location permission and clear disclosure on the child device.'),
+            children: [
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.location_on_rounded, title: 'Location', subtitle: 'Device not paired', color: Color(0xFF4D9CFF), detail: 'Location sharing will require location permission and clear disclosure on the child device.'),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.notifications_active_rounded, title: 'Notifications', subtitle: 'Not connected', color: Color(0xFFFFB45C), detail: 'Notification sharing requires the child to enable Android notification access in system settings.'),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.apps_rounded, title: 'App activity', subtitle: 'Not connected', color: mint, detail: 'App activity depends on Android usage-access permission and will be disclosed during setup.'),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.volume_up_rounded, title: 'Ring device', subtitle: 'Not connected', color: Color(0xFFFF7D91), detail: 'A paired device can be asked to play an audible find-my-phone alert.'),
