@@ -1694,7 +1694,7 @@ class _ChildHomePageState extends State<ChildHomePage> with WidgetsBindingObserv
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     const Text('Notification activity', style: TextStyle(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 5),
-                    const Text('Optional and off by default. When you agree and enable Android Notification Access, only the app identifier and notification time are shared. Message contents, OTPs and notification text are never read or sent.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
+                    const Text('Optional and off by default. With your consent and Android Notification Access, only the app identifier and notification time are recorded locally; they are sent to the Parent App when Kids Orbit is open. Message contents, OTPs and notification text are never read or sent.', style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.4)),
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       onPressed: _sharingNotifications ? null : _toggleNotificationSharing,
