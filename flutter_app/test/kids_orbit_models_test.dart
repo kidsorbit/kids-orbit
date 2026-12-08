@@ -58,6 +58,30 @@ void main() {
     });
   });
 
+  group('ParentActivityEvent', () {
+    test('parses timestamped event and payload from parent history API', () {
+      final event = ParentActivityEvent.fromJson({
+        'type': 'DEVICE_STATUS',
+        'ts': 1796745600000,
+        'payload': {'batteryPercent': 82, 'charging': true},
+        'receivedAt': 1796745601000,
+      });
+
+      expect(event.type, 'DEVICE_STATUS');
+      expect(event.timestampMs, 1796745600000);
+      expect(event.payload['batteryPercent'], 82);
+      expect(event.receivedAtMs, 1796745601000);
+    });
+
+    test('handles incomplete event data safely', () {
+      final event = ParentActivityEvent.fromJson({'type': 'LOCATION'});
+      expect(event.type, 'LOCATION');
+      expect(event.timestampMs, 0);
+      expect(event.payload, isEmpty);
+      expect(event.receivedAtMs, 0);
+    });
+  });
+
   group('KidsOrbitHealth', () {
     test('reports all services online only when both checks pass', () {
       expect(
