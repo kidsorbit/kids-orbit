@@ -38,21 +38,14 @@ class ChildCommandWorker {
         final kind = command['kind']?.toString() ?? '';
         if (id.isEmpty) continue;
 
-        if (kind == 'SYNC_NOW') {
-          await KidsOrbitPairing.reportCommandResult(
-            commandId: id,
-            success: true,
-            detail: 'Foreground command receiver checked the queue.',
-          );
-          onStatus('Last command: SYNC_NOW completed.');
-        } else {
-          await KidsOrbitPairing.reportCommandResult(
-            commandId: id,
-            success: false,
-            detail: 'This command is not enabled. Camera, microphone, location and screen sharing require a separate visible Android approval flow.',
-          );
-          onStatus('Unsupported command safely rejected: $kind.');
-        }
+        await KidsOrbitPairing.reportCommandResult(
+          commandId: id,
+          success: false,
+          detail: kind == 'SYNC_NOW'
+              ? 'A full device sync handler is not implemented yet.'
+              : 'This command is not enabled. Camera, microphone, location and screen sharing require a separate visible Android approval flow.',
+        );
+        onStatus('Command safely rejected until its handler is ready: $kind.');
       }
     } catch (error) {
       onStatus('Command connection issue: $error');
