@@ -77,9 +77,6 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
     });
   }
 
-  int get _nextPendingIndex =>
-      _items.indexWhere((item) => item.status?.isGranted != true);
-
   Future<void> _request(_PermissionItem item) async {
     if (_requesting) return;
     setState(() {
@@ -181,7 +178,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 22),
-          for (var i = 0; i < _items.length; i++) _permissionCard(_items[i], i),
+          for (final item in _items) _permissionCard(item),
           if (_message != null) ...[
             const SizedBox(height: 10),
             Text(_message!, style: const TextStyle(color: Color(0xFFFFC078), height: 1.4)),
@@ -247,7 +244,7 @@ class _PermissionSetupPageState extends State<PermissionSetupPage>
     );
   }
 
-  Widget _permissionCard(_PermissionItem item, int index) {
+  Widget _permissionCard(_PermissionItem item) {
     final granted = item.status?.isGranted == true;
     final statusText = granted
         ? 'ALLOWED'
