@@ -3,6 +3,23 @@ import 'package:kids_orbit/services/kids_orbit_api.dart';
 import 'package:kids_orbit/permission_setup.dart';
 
 void main() {
+  group('Pending pairing expiry', () {
+    test('returns remaining seconds and expires old codes', () {
+      expect(
+        pendingPairingSeconds(expiresAtEpochMs: 12000, nowEpochMs: 2000),
+        10,
+      );
+      expect(
+        pendingPairingSeconds(expiresAtEpochMs: 1999, nowEpochMs: 2000),
+        0,
+      );
+      expect(
+        pendingPairingSeconds(expiresAtEpochMs: 900000, nowEpochMs: 0),
+        600,
+      );
+    });
+  });
+
   group('ChildPairingCode', () {
     test('keeps the one-time code and expiry supplied by the server', () {
       const code = ChildPairingCode(code: '482913', expiresInSeconds: 600);
