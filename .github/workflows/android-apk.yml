@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - feature/transparent-permission-setup
     paths:
       - .github/workflows/android-apk.yml
       - flutter_app/**
@@ -65,6 +66,110 @@ jobs:
                   raise SystemExit("Could not find Android defaultConfig block")
               source = source.replace(marker, flavors + marker, 1)
               path.write_text(source)
+          PY
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_BACKGROUND_LOCATION",
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          missing = [
+              f'    <uses-permission android:name="{permission}" />'
+              for permission in permissions
+              if f'android:name="{permission}"' not in source
+          ]
+          if missing:
+              marker = "    <application"
+              if marker not in source:
+                  raise SystemExit("Could not find Android application manifest block")
+              source = source.replace(marker, "\n".join(missing) + "\n" + marker, 1)
+              manifest.write_text(source)
+          PY
+
+      - name: Configure Kids notification access service
+        working-directory: flutter_app
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          main_activity = next(Path("android/app/src/main").rglob("MainActivity.kt"))
+          source = main_activity.read_text()
+          package = re.search(r"^package ([\w.]+)", source, re.M).group(1)
+          source = source.replace(
+              "import io.flutter.embedding.android.FlutterActivity",
+              "import io.flutter.embedding.android.FlutterActivity\n"
+              "import io.flutter.embedding.engine.FlutterEngine\n"
+              "import io.flutter.plugin.common.MethodChannel\n"
+              "import android.content.Intent\n"
+              "import android.provider.Settings\n"
+          )
+          source = re.sub(
+              r"class MainActivity\s*:\s*FlutterActivity\(\)",
+              """class MainActivity : FlutterActivity() {
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+                  MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "kids_orbit/notification_access")
+                      .setMethodCallHandler { call, result ->
+                          when (call.method) {
+                              "isEnabled" -> {
+                                  val enabled = Settings.Secure.getString(
+                                      contentResolver, "enabled_notification_listeners"
+                                  ) ?: ""
+                                  result.success(enabled.split(":").any {
+                                      it.startsWith(packageName + "/")
+                                  })
+                              }
+                              "openSettings" -> {
+                                  startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                  result.success(null)
+                              }
+                              else -> result.notImplemented()
+                          }
+                      }
+              }
+          }""",
+              source
+          )
+          main_activity.write_text(source)
+
+          service_dir = Path("android/app/src/main/kotlin") / Path(*package.split("."))
+          service_dir.mkdir(parents=True, exist_ok=True)
+          (service_dir / "KidsOrbitNotificationListener.kt").write_text(
+              f"""package {package}
+
+          import android.service.notification.NotificationListenerService
+
+          // Explicitly user-enabled Android notification access entry.
+          // Message content is not collected or transmitted by this service yet.
+          class KidsOrbitNotificationListener : NotificationListenerService()
+          """
+          )
+
+          overlay = Path("android/app/src/kids")
+          overlay.mkdir(parents=True, exist_ok=True)
+          (overlay / "AndroidManifest.xml").write_text(
+              f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <application>
+                  <service
+                      android:name="{package}.KidsOrbitNotificationListener"
+                      android:label="Kids Orbit notification access"
+                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.service.notification.NotificationListenerService" />
+                      </intent-filter>
+                  </service>
+              </application>
+          </manifest>
+          """
+          )
           PY
 
       - name: Install dependencies
