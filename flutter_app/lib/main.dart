@@ -387,7 +387,7 @@ class _HomePageState extends State<HomePage> {
     if (device == null || _sendingRing) return;
     setState(() => _sendingRing = true);
     try {
-      final commandId = await KidsOrbitApi.sendCommand(
+      await KidsOrbitApi.sendCommand(
         deviceId: device.deviceId,
         kind: 'RING',
       );
