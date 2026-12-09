@@ -13,7 +13,7 @@ void main() {
     test('never requests permissions that Android already granted', () {
       final requested = permissionsNeedingRequest<String>(
         ['camera', 'microphone', 'location'],
-        (permission) => permission != 'location',
+        (permission) => permission == 'camera' || permission == 'microphone',
       );
       expect(requested, ['camera', 'microphone']);
     });
