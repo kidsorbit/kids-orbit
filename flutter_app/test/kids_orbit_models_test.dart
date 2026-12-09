@@ -10,12 +10,12 @@ void main() {
       expect(arePermissionsComplete([true, true, true], false), isFalse);
     });
 
-    test('never requests permissions that Android already granted', () {
+    test('requests only permissions that Android has not granted', () {
       final requested = permissionsNeedingRequest<String>(
         ['camera', 'microphone', 'location'],
         (permission) => permission == 'camera' || permission == 'microphone',
       );
-      expect(requested, ['camera', 'microphone']);
+      expect(requested, ['location']);
     });
 
     test('requests nothing when every permission is already granted', () {
