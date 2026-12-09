@@ -310,6 +310,20 @@ jobs:
         working-directory: flutter_app/android
         run: ./gradlew :app:processParentDebugMainManifest :app:processKidsDebugMainManifest --no-daemon
 
-      - name: Compile Parent and Kids Kotlin sources (no APK)
+      - name: Compile Parent and Kids Kotlin sources
         working-directory: flutter_app/android
         run: ./gradlew :app:compileParentDebugKotlin :app:compileKidsDebugKotlin --no-daemon
+
+      - name: Assemble Parent and Kids debug APKs
+        working-directory: flutter_app/android
+        run: ./gradlew :app:assembleParentDebug :app:assembleKidsDebug --no-daemon
+
+      - name: Upload debug APKs for device testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: kids-orbit-debug-apks
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/app-parent-debug.apk
+            flutter_app/build/app/outputs/flutter-apk/app-kids-debug.apk
+          if-no-files-found: error
+          retention-days: 7
