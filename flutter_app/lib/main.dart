@@ -380,6 +380,31 @@ class _HomePageState extends State<HomePage> {
     await refreshDevices();
   }
 
+  bool _sendingRing = false;
+
+  Future<void> _sendRingToSelected() async {
+    final device = selectedChild;
+    if (device == null || _sendingRing) return;
+    setState(() => _sendingRing = true);
+    try {
+      final commandId = await KidsOrbitApi.sendCommand(
+        deviceId: device.deviceId,
+        kind: 'RING',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ring request sent to ${device.deviceLabel}. Keep Kids Orbit open on the child phone.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Ring request failed: ${error.toString().replaceFirst('HttpException: ', '')}')),
+      );
+    } finally {
+      if (mounted) setState(() => _sendingRing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -498,7 +523,7 @@ class _HomePageState extends State<HomePage> {
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.location_on_rounded, title: 'Location', subtitle: 'Device not paired', color: Color(0xFF4D9CFF), detail: 'Location sharing will require location permission and clear disclosure on the child device.'),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.notifications_active_rounded, title: 'Notifications', subtitle: 'Not connected', color: Color(0xFFFFB45C), detail: 'Notification sharing requires the child to enable Android notification access in system settings.'),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.apps_rounded, title: 'App activity', subtitle: 'Not connected', color: mint, detail: 'App activity depends on Android usage-access permission and will be disclosed during setup.'),
-              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.volume_up_rounded, title: 'Ring device', subtitle: 'Not connected', color: Color(0xFFFF7D91), detail: 'A paired device can be asked to play an audible find-my-phone alert.'),
+              FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.volume_up_rounded, title: 'Ring device', subtitle: _sendingRing ? 'Sending…' : (selectedChild == null ? 'Select a child' : 'Send alert'), color: Color(0xFFFF7D91), detail: 'Sends one audible alert request. The Kids Orbit app must be open and visible on the child phone.', onAction: selectedChild == null || _sendingRing ? null : _sendRingToSelected),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.folder_rounded, title: 'File sharing', subtitle: 'Not connected', color: Color(0xFF66C8D8), detail: 'File transfer will use an explicit file picker and user-selected files.'),
               FeatureTile(deviceLabel: selectedChild?.deviceLabel, icon: Icons.shield_outlined, title: 'Safety rules', subtitle: 'Not configured', color: Color(0xFFB49BFF), detail: 'Family rules and schedules will be configured with clear notices on the child device.'),
             ],
@@ -556,12 +581,13 @@ class FeatureTile extends StatelessWidget {
   final Color color;
   final String detail;
   final String? deviceLabel;
-  const FeatureTile({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.detail, this.deviceLabel});
+  final VoidCallback? onAction;
+  const FeatureTile({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.detail, this.deviceLabel, this.onAction});
 
   @override
   Widget build(BuildContext context) => InkWell(
         borderRadius: BorderRadius.circular(19),
-        onTap: () => showModalBottomSheet(
+        onTap: onAction ?? () => showModalBottomSheet(
           context: context,
           backgroundColor: panel,
           showDragHandle: true,
